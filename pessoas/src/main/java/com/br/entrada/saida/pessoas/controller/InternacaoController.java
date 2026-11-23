@@ -11,6 +11,7 @@ import com.br.entrada.saida.pessoas.repository.AcompanhanteRepository;
 import com.br.entrada.saida.pessoas.repository.PacienteInternadoRepository;
 import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import com.br.entrada.saida.pessoas.service.InternacaoService;
+import com.br.entrada.saida.pessoas.exception.RecursoNaoEncontradoException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -73,12 +74,8 @@ public class InternacaoController {
             return "redirect:/internacao";
         }
 
-        try {
-            internacaoService.registrarEntradaPaciente(dto, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Entrada do paciente internado registrada com sucesso!");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.registrarEntradaPaciente(dto, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Entrada do paciente internado registrada com sucesso!");
         return "redirect:/internacao";
     }
 
@@ -86,12 +83,8 @@ public class InternacaoController {
     public String registrarNovaEntradaPaciente(@PathVariable UUID id,
                                                Principal principal,
                                                RedirectAttributes redirectAttributes) {
-        try {
-            internacaoService.registrarNovaEntradaPaciente(id, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Nova entrada do paciente registrada com sucesso!");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.registrarNovaEntradaPaciente(id, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Nova entrada do paciente registrada com sucesso!");
         return "redirect:/internacao";
     }
 
@@ -100,13 +93,9 @@ public class InternacaoController {
                                          @RequestParam("statusSaida") StatusInternacao statusSaida,
                                          Principal principal,
                                          RedirectAttributes redirectAttributes) {
-        try {
-            internacaoService.registrarSaidaPaciente(id, statusSaida, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso",
-                    "Saída do paciente registrada como " + statusSaida.getDescricao() + ".");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.registrarSaidaPaciente(id, statusSaida, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso",
+                "Saída do paciente registrada como " + statusSaida.getDescricao() + ".");
         return "redirect:/internacao";
     }
 
@@ -120,12 +109,8 @@ public class InternacaoController {
             return "redirect:/internacao";
         }
 
-        try {
-            internacaoService.registrarEntradaAcompanhante(dto, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Entrada de acompanhante autorizada!");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.registrarEntradaAcompanhante(dto, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Entrada de acompanhante autorizada!");
         return "redirect:/internacao";
     }
 
@@ -133,12 +118,8 @@ public class InternacaoController {
     public String registrarSaidaAcompanhante(@PathVariable UUID id,
                                              Principal principal,
                                              RedirectAttributes redirectAttributes) {
-        try {
-            internacaoService.registrarSaidaAcompanhante(id, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Saída do acompanhante registrada com sucesso.");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.registrarSaidaAcompanhante(id, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Saída do acompanhante registrada com sucesso.");
         return "redirect:/internacao";
     }
 
@@ -146,12 +127,8 @@ public class InternacaoController {
     public String registrarNovaEntradaAcompanhante(@PathVariable UUID id,
                                                    Principal principal,
                                                    RedirectAttributes redirectAttributes) {
-        try {
-            internacaoService.registrarNovaEntradaAcompanhante(id, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Nova entrada do acompanhante autorizada!");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.registrarNovaEntradaAcompanhante(id, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Nova entrada do acompanhante autorizada!");
         return "redirect:/internacao";
     }
 
@@ -159,14 +136,9 @@ public class InternacaoController {
     public String historicoPaciente(@PathVariable UUID id, Model model, Principal principal, RedirectAttributes redirectAttributes) {
         Usuario usuarioLogado = obterUsuarioLogado(principal);
         PacienteInternado paciente = pacienteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Paciente internado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
-        try {
-            internacaoService.validarPermissaoUnidade(usuarioLogado, paciente.getUnidade());
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-            return "redirect:/internacao";
-        }
+        internacaoService.validarPermissaoUnidade(usuarioLogado, paciente.getUnidade());
 
         model.addAttribute("usuarioLogado", usuarioLogado);
         model.addAttribute("tipo", "PACIENTE");
@@ -184,14 +156,9 @@ public class InternacaoController {
     public String historicoAcompanhante(@PathVariable UUID id, Model model, Principal principal, RedirectAttributes redirectAttributes) {
         Usuario usuarioLogado = obterUsuarioLogado(principal);
         Acompanhante acompanhante = acompanhanteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Acompanhante não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
-        try {
-            internacaoService.validarPermissaoUnidade(usuarioLogado, acompanhante.getUnidade());
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-            return "redirect:/internacao";
-        }
+        internacaoService.validarPermissaoUnidade(usuarioLogado, acompanhante.getUnidade());
 
         model.addAttribute("usuarioLogado", usuarioLogado);
         model.addAttribute("tipo", "ACOMPANHANTE");
@@ -216,12 +183,8 @@ public class InternacaoController {
             redirectAttributes.addFlashAttribute("erro", result.getAllErrors().get(0).getDefaultMessage());
             return "redirect:/internacao";
         }
-        try {
-            internacaoService.editarPaciente(id, dto, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Dados do paciente atualizados com sucesso!");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.editarPaciente(id, dto, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Dados do paciente atualizados com sucesso!");
         return "redirect:/internacao";
     }
 
@@ -229,12 +192,8 @@ public class InternacaoController {
     public String excluirPaciente(@PathVariable UUID id,
                                   Principal principal,
                                   RedirectAttributes redirectAttributes) {
-        try {
-            internacaoService.excluirPaciente(id, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Registro de paciente excluído com sucesso.");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.excluirPaciente(id, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Registro de paciente excluído com sucesso.");
         return "redirect:/internacao";
     }
 
@@ -248,12 +207,8 @@ public class InternacaoController {
             redirectAttributes.addFlashAttribute("erro", result.getAllErrors().get(0).getDefaultMessage());
             return "redirect:/internacao";
         }
-        try {
-            internacaoService.editarAcompanhante(id, dto, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Dados do acompanhante atualizados com sucesso!");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.editarAcompanhante(id, dto, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Dados do acompanhante atualizados com sucesso!");
         return "redirect:/internacao";
     }
 
@@ -261,12 +216,17 @@ public class InternacaoController {
     public String excluirAcompanhante(@PathVariable UUID id,
                                       Principal principal,
                                       RedirectAttributes redirectAttributes) {
-        try {
-            internacaoService.excluirAcompanhante(id, obterUsuarioLogado(principal));
-            redirectAttributes.addFlashAttribute("sucesso", "Registro de acompanhante excluído com sucesso.");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("erro", e.getMessage());
-        }
+        internacaoService.excluirAcompanhante(id, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Registro de acompanhante excluído com sucesso.");
+        return "redirect:/internacao";
+    }
+
+    @PostMapping("/acompanhante/alternar-status/{id}")
+    public String alternarStatusAcompanhante(@PathVariable UUID id,
+                                             Principal principal,
+                                             RedirectAttributes redirectAttributes) {
+        internacaoService.alternarStatusAcompanhante(id, obterUsuarioLogado(principal));
+        redirectAttributes.addFlashAttribute("sucesso", "Status do acompanhante alterado com sucesso.");
         return "redirect:/internacao";
     }
 }

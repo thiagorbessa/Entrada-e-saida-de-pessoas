@@ -142,8 +142,8 @@
                         <form th:if="${st == 'ALTA'}"
                               th:action="@{/internacao/paciente/entrada/{id}(id=${pac.id})}"
                               method="post"
-                              onsubmit="return confirm('Registrar nova entrada de internação para este paciente?');">
-                            <button type="submit" class="btn-acao btn-entrada">Registrar Entrada</button>
+                              onsubmit="return confirm('Registrar nova internação para este paciente?');">
+                            <button type="submit" class="btn-acao btn-entrada">Nova Entrada</button>
                         </form>
 
                         <span th:if="${st == 'OBITO'}" style="color: #6c757d; font-weight: 600;">Finalizado</span>
@@ -199,6 +199,23 @@
         <div class="tabela-responsiva tabela-pessoas-responsiva mb-15">
             <table id="tabela-acompanhantes">
                 <colgroup sec:authorize="hasAnyRole('SISTEMA', 'GERAL')">
+                    <col style="width: 7.5%">   <!-- CPF -->
+                    <col style="width: 10%">    <!-- Nome -->
+                    <col style="width: 7.5%">   <!-- Telefone -->
+                    <col style="width: 9%">     <!-- Paciente Vinculado -->
+                    <col style="width: 4.5%">   <!-- Unidade -->
+                    <col style="width: 5.5%">   <!-- Andar -->
+                    <col style="width: 6%">     <!-- Leito -->
+                    <col style="width: 8%">     <!-- Hora Entrada -->
+                    <col style="width: 8%">     <!-- Hora Saída -->
+                    <col style="width: 4.5%">   <!-- Status -->
+                    <col style="width: 7.5%">   <!-- Ação -->
+                    <col style="width: 4.5%">   <!-- Histórico -->
+                    <col style="width: 3.5%">   <!-- Editar -->
+                    <col style="width: 4%">     <!-- Remover -->
+                    <col style="width: 4%">     <!-- Alternar Status -->
+                </colgroup>
+                <colgroup sec:authorize="!hasAnyRole('SISTEMA', 'GERAL')">
                     <col style="width: 8.5%">  <!-- CPF -->
                     <col style="width: 12%">   <!-- Nome -->
                     <col style="width: 8.5%">  <!-- Telefone -->
@@ -208,22 +225,8 @@
                     <col style="width: 7%">    <!-- Leito -->
                     <col style="width: 9%">    <!-- Hora Entrada -->
                     <col style="width: 9%">    <!-- Hora Saída -->
-                    <col style="width: 8.5%">  <!-- Ação -->
-                    <col style="width: 5%">    <!-- Histórico -->
-                    <col style="width: 4.5%">  <!-- Editar -->
-                    <col style="width: 5%">    <!-- Remover -->
-                </colgroup>
-                <colgroup sec:authorize="!hasAnyRole('SISTEMA', 'GERAL')">
-                    <col style="width: 9%">    <!-- CPF -->
-                    <col style="width: 13%">   <!-- Nome -->
-                    <col style="width: 9%">    <!-- Telefone -->
-                    <col style="width: 12%">   <!-- Paciente Vinculado -->
-                    <col style="width: 6%">    <!-- Unidade -->
-                    <col style="width: 7%">    <!-- Andar -->
-                    <col style="width: 7.5%">  <!-- Leito -->
-                    <col style="width: 9.5%">  <!-- Hora Entrada -->
-                    <col style="width: 9.5%">  <!-- Hora Saída -->
-                    <col style="width: 8.5%">  <!-- Ação -->
+                    <col style="width: 5.5%">  <!-- Status -->
+                    <col style="width: 8%">    <!-- Ação -->
                     <col style="width: 5%">    <!-- Histórico -->
                     <col style="width: 4%">    <!-- Editar -->
                 </colgroup>
@@ -239,10 +242,12 @@
                     <th><button type="button" class="btn-ordenar" data-col="6" data-tipo="texto">Leito ↕</button></th>
                     <th><button type="button" class="btn-ordenar" data-col="7" data-tipo="data">Hora Entrada ↕</button></th>
                     <th><button type="button" class="btn-ordenar" data-col="8" data-tipo="data">Hora Saída ↕</button></th>
+                    <th>Status</th>
                     <th>Ação</th>
                     <th>Histórico</th>
                     <th>Editar</th>
                     <th class="th-remover" sec:authorize="hasAnyRole('SISTEMA', 'GERAL')">Remover</th>
+                    <th sec:authorize="hasAnyRole('SISTEMA', 'GERAL')">Status</th>
                 </tr>
                 </thead>
 
@@ -262,24 +267,41 @@
                     <td class="td-nowrap" data-label="Hora Saída"
                         th:text="${acomp.horaSaida != null ? #temporals.format(acomp.horaSaida, 'dd/MM/yyyy HH:mm') : '-'}"></td>
 
+                    <td data-label="Status" class="td-nowrap">
+                        <span th:if="${acomp.ativo != null && acomp.ativo}"
+                              style="color: #198754; font-weight: 600;">Ativo</span>
+                        <span th:if="${acomp.ativo != null && !acomp.ativo}"
+                              style="color: #dc3545; font-weight: 600;">Inativo</span>
+                        <span th:if="${acomp.ativo == null}"
+                              style="color: #198754; font-weight: 600;">Ativo</span>
+                    </td>
+
                     <td data-label="Ação"
-                        th:with="pacienteAtivo=${acomp != null && acomp.paciente != null && acomp.paciente.internadoAtivo}">
+                        th:with="pacienteAtivo=${acomp != null and acomp.paciente != null and acomp.paciente.internadoAtivo},
+                                 acompAtivo=${acomp != null and (acomp.ativo == null or acomp.ativo)}">
 
-                        <form th:if="${pacienteAtivo && acomp.horaSaida == null}"
-                              th:action="@{/internacao/acompanhante/saida/{id}(id=${acomp.id})}"
-                              method="post"
-                              onsubmit="return confirm('Confirmar saída deste acompanhante?');">
-                            <button type="submit" class="btn-acao btn-saida">Registrar Saída</button>
-                        </form>
+                        <!-- 1. Acompanhante desativado -->
+                        <span th:if="${!acompAtivo}" style="color: var(--cor-perigo); font-weight: 600;">Inativo</span>
 
-                        <form th:if="${pacienteAtivo && acomp.horaSaida != null}"
-                              th:action="@{/internacao/acompanhante/entrada/{id}(id=${acomp.id})}"
-                              method="post"
-                              onsubmit="return confirm('Registrar nova entrada para este acompanhante?');">
-                            <button type="submit" class="btn-acao btn-entrada">Registrar Entrada</button>
-                        </form>
+                        <!-- 2. Acompanhante ativo, mas paciente já recebeu Alta ou Óbito -->
+                        <span th:if="${acompAtivo and !pacienteAtivo}" style="color: #6c757d; font-weight: 600;">Paciente Finalizado</span>
 
-                        <span th:if="${!pacienteAtivo}" style="color: #6c757d; font-weight: 600;">Finalizado</span>
+                        <!-- 3. Acompanhante ativo e paciente internado: alterna entre Saída e Entrada -->
+                        <th:block th:if="${acompAtivo and pacienteAtivo}">
+                            <form th:if="${acomp.horaSaida == null}"
+                                  th:action="@{/internacao/acompanhante/saida/{id}(id=${acomp.id})}"
+                                  method="post"
+                                  onsubmit="return confirm('Confirmar saída deste acompanhante?');">
+                                <button type="submit" class="btn-acao btn-saida">Registrar Saída</button>
+                            </form>
+
+                            <form th:if="${acomp.horaSaida != null}"
+                                  th:action="@{/internacao/acompanhante/entrada/{id}(id=${acomp.id})}"
+                                  method="post"
+                                  onsubmit="return confirm('Registrar nova entrada para este acompanhante?');">
+                                <button type="submit" class="btn-acao btn-entrada">Registrar Entrada</button>
+                            </form>
+                        </th:block>
                     </td>
 
                     <td data-label="Histórico">
@@ -306,10 +328,21 @@
                             <button type="submit" class="btn-acao btn-remover">Remover</button>
                         </form>
                     </td>
+
+                    <td data-label="Alternar Status" sec:authorize="hasAnyRole('SISTEMA', 'GERAL')">
+                        <form th:action="@{/internacao/acompanhante/alternar-status/{id}(id=${acomp.id})}" method="post"
+                              class="form-alternar-status"
+                              th:data-ativo="${acomp.ativo != null and acomp.ativo}">
+                            <button type="submit" class="btn-acao" style="font-size: 0.8rem; padding: 3px 8px;"
+                                    th:text="${acomp.ativo != null and acomp.ativo ? 'Desativar' : 'Ativar'}"
+                                    th:style="${acomp.ativo != null and acomp.ativo ? 'background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer;' : 'background: #198754; color: white; border: none; border-radius: 4px; cursor: pointer;'}">
+                            </button>
+                        </form>
+                    </td>
                 </tr>
 
                 <tr class="linha-vazia" th:style="${acompanhantes != null && !#lists.isEmpty(acompanhantes)} ? 'display:none;' : ''">
-                    <td colspan="13" class="text-center" style="padding: 20px; color: #6c757d;">
+                    <td colspan="14" class="text-center" style="padding: 20px; color: #6c757d;">
                         Nenhum acompanhante registrado.
                     </td>
                 </tr>
@@ -854,12 +887,16 @@
             const todasLinhas = Array.from(tbody.querySelectorAll('tr.linha-filtravel'));
             const linhaVazia = tbody.querySelector('tr.linha-vazia');
 
+            const storageKey = 'internacao_paginacao_' + tabelaId;
+            const savedState = localStorage.getItem(storageKey);
+            const buscaInicial = (sessionStorage.getItem('internacao_busca') || '').toLowerCase().trim();
+
             const estado = {
-                termo: '',
+                termo: buscaInicial,
                 colOrdem: -1,
                 direcao: 'asc',
-                paginaAtual: 1,
-                porPagina: 5
+                paginaAtual: savedState ? JSON.parse(savedState).paginaAtual || 1 : 1,
+                porPagina: savedState ? JSON.parse(savedState).porPagina || 5 : 5
             };
 
             function obterLinhasFiltradas() {
@@ -906,6 +943,12 @@
 
                 if (estado.paginaAtual > totalPaginas) estado.paginaAtual = totalPaginas;
                 if (estado.paginaAtual < 1) estado.paginaAtual = 1;
+
+                // Salvar estado no localStorage para persistir após redirect
+                localStorage.setItem(storageKey, JSON.stringify({
+                    paginaAtual: estado.paginaAtual,
+                    porPagina: estado.porPagina
+                }));
 
                 const inicio = (estado.paginaAtual - 1) * estado.porPagina;
                 const fim = Math.min(inicio + estado.porPagina, total);
@@ -1023,9 +1066,16 @@
 
         const campoBusca = document.getElementById('busca-internacao');
         const btnLimpar = document.getElementById('limpar-busca-internacao');
+        const BUSCA_STORAGE_KEY = 'internacao_busca';
 
         if (campoBusca) {
+            const buscaSalva = sessionStorage.getItem(BUSCA_STORAGE_KEY);
+            if (buscaSalva) {
+                campoBusca.value = buscaSalva;
+            }
+
             campoBusca.addEventListener('input', function () {
+                sessionStorage.setItem(BUSCA_STORAGE_KEY, this.value);
                 if (ctrlPacientes) ctrlPacientes.filtrar(this.value);
                 if (ctrlAcompanhantes) ctrlAcompanhantes.filtrar(this.value);
             });
@@ -1034,10 +1084,36 @@
         if (btnLimpar && campoBusca) {
             btnLimpar.addEventListener('click', function () {
                 campoBusca.value = '';
+                sessionStorage.removeItem(BUSCA_STORAGE_KEY);
                 if (ctrlPacientes) ctrlPacientes.filtrar('');
                 if (ctrlAcompanhantes) ctrlAcompanhantes.filtrar('');
             });
         }
+    });
+
+    function confirmDesativarAcompanhante() {
+        return confirm('Desativar este acompanhante? Ele não poderá mais registrar entrada ou saída.');
+    }
+
+    function confirmAtivarAcompanhante() {
+        return confirm('Ativar este acompanhante?');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.form-alternar-status').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                var ativo = this.getAttribute('data-ativo') === 'true';
+                if (ativo) {
+                    if (!confirm('Desativar este acompanhante? Ele não poderá mais registrar entrada ou saída.')) {
+                        e.preventDefault();
+                    }
+                } else {
+                    if (!confirm('Ativar este acompanhante?')) {
+                        e.preventDefault();
+                    }
+                }
+            });
+        });
     });
 </script>
 

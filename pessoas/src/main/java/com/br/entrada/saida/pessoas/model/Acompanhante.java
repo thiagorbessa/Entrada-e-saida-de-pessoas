@@ -62,6 +62,9 @@ public class Acompanhante {
 
     private LocalDateTime horaSaida;
 
+    @Column(name = "ativo", nullable = false)
+    private Boolean ativo = true;
+
     @ManyToOne
     @JoinColumn(name = "usuario_entrada_id")
     private Usuario usuarioEntrada;
@@ -71,7 +74,7 @@ public class Acompanhante {
     private Usuario usuarioSaida;
 
     @Transient
-    public boolean isAtivo() {
+    public boolean isPresente() {
         return horaEntrada != null && horaSaida == null;
     }
 }

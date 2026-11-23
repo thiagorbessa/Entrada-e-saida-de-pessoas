@@ -5,6 +5,9 @@ import com.br.entrada.saida.pessoas.model.PacienteInternado;
 import com.br.entrada.saida.pessoas.model.Unidade;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -15,9 +18,14 @@ public interface AcompanhanteRepository extends JpaRepository<Acompanhante, UUID
     long countByPacienteAndHoraSaidaIsNull(PacienteInternado paciente);
     long countByPacienteAndHoraEntradaBetween(PacienteInternado paciente, LocalDateTime inicioDia, LocalDateTime fimDia);
     long countByPaciente(PacienteInternado paciente);
+    long countByPacienteAndAtivoTrue(PacienteInternado paciente);
     boolean existsByCpfAndHoraSaidaIsNull(String cpf);
     Optional<Acompanhante> findFirstByCpfAndPacienteIdOrderByHoraEntradaDesc(String cpf, UUID pacienteId);
     List<Acompanhante> findAllByOrderByHoraEntradaDesc();
 
     List<Acompanhante> findByUnidadeInOrderByHoraEntradaDesc(Set<Unidade> unidades);
+
+    @Modifying
+    @Query("UPDATE Acompanhante a SET a.ativo = true WHERE a.ativo IS NULL")
+    int atualizarAtivoNullParaTrue();
 }

@@ -3,6 +3,8 @@ package com.br.entrada.saida.pessoas.service;
 import com.br.entrada.saida.pessoas.dto.AcompanhanteRecord;
 import com.br.entrada.saida.pessoas.dto.PacienteInternadoRecord;
 import com.br.entrada.saida.pessoas.exception.AcessoNegadoException;
+import com.br.entrada.saida.pessoas.exception.RegraNegocioException;
+import com.br.entrada.saida.pessoas.exception.RecursoNaoEncontradoException;
 import com.br.entrada.saida.pessoas.model.*;
 import com.br.entrada.saida.pessoas.repository.AcompanhanteRepository;
 import com.br.entrada.saida.pessoas.repository.LogAuditoriaRepository;
@@ -94,12 +96,12 @@ public class InternacaoService {
         }
 
         if (novoLimite < 0) {
-            throw new IllegalArgumentException("O limite total de acompanhantes não pode ser negativo.");
+            throw new RegraNegocioException("Dados inválidos", "O limite total de acompanhantes não pode ser negativo.");
         }
 
         if (novoLimite != 5) {
             if (dto.autorizadoPor() == null || dto.autorizadoPor().trim().isBlank()) {
-                throw new IllegalArgumentException("Informe o nome e o cargo de quem autorizou a alteração do limite total de acompanhantes.");
+                throw new RegraNegocioException("Autorização obrigatória", "Informe o nome e o cargo de quem autorizou a alteração do limite total de acompanhantes.");
             }
             paciente.setLimiteTotalAcompanhantes(novoLimite);
             paciente.setAutorizadoPor(dto.autorizadoPor().trim());
@@ -154,7 +156,7 @@ public class InternacaoService {
 
     private void validarLimitesAcompanhante(PacienteInternado paciente) {
         if (paciente == null || !paciente.isInternadoAtivo()) {
-            throw new IllegalStateException("Acesso bloqueado: O paciente vinculado já recebeu Alta ou Óbito e não está internado.");
+            throw new RegraNegocioException("Paciente não internado", "Acesso bloqueado: O paciente vinculado já recebeu Alta ou Óbito e não está internado.");
         }
 
         // Máximo de acompanhantes simultâneos conforme configuração do paciente (padrão 1)
@@ -162,18 +164,20 @@ public class InternacaoService {
         if (limiteSimultaneos > 0) {
             long simultaneos = acompanhanteRepository.countByPacienteAndHoraSaidaIsNull(paciente);
             if (simultaneos >= limiteSimultaneos) {
-                throw new IllegalStateException("Acesso bloqueado: O paciente já possui " + limiteSimultaneos + " acompanhante(s) ativo(s) no momento. Registre uma saída antes de liberar nova entrada.");
+                throw new RegraNegocioException("Limite simultâneo atingido", "Acesso bloqueado: O paciente já possui " + limiteSimultaneos + " acompanhante(s) ativo(s) no momento. Registre uma saída antes de liberar nova entrada.");
             }
         }
 
-        // Limite total de acompanhantes cadastrados para este paciente (0 = ilimitado, padrão = 5)
+        // Limite total de acompanhantes ativos cadastrados para este paciente (0 = ilimitado, padrão = 5)
+        // Acompanhantes inativos não contam no limite
         int limiteTotal = paciente.getLimiteTotalEfetivo();
         if (limiteTotal > 0) {
-            long totalCadastrados = acompanhanteRepository.countByPaciente(paciente);
+            long totalAtivos = acompanhanteRepository.countByPacienteAndAtivoTrue(paciente);
 
-            if (totalCadastrados >= limiteTotal) {
-                throw new IllegalStateException("Acesso bloqueado: Limite total de " + limiteTotal
-                        + " acompanhantes cadastrados atingido para este paciente.");
+            if (totalAtivos >= limiteTotal) {
+                throw new RegraNegocioException("Limite de acompanhantes atingido",
+                        "Acesso bloqueado: Limite total de " + limiteTotal
+                        + " acompanhantes ativos cadastrados atingido para este paciente.");
             }
         }
     }
@@ -194,10 +198,10 @@ public class InternacaoService {
             validarPermissaoUnidade(operador, existente.getUnidade());
 
             if (existente.isObito()) {
-                throw new IllegalStateException("Operação bloqueada: Este paciente possui registro finalizado por Óbito.");
+                throw new RegraNegocioException("Registro finalizado", "Operação bloqueada: Este paciente possui registro finalizado por Óbito.");
             }
             if (existente.isInternadoAtivo()) {
-                throw new IllegalStateException("Este paciente já possui uma internação ativa (sem registro de saída).");
+                throw new RegraNegocioException("Paciente já internado", "Este paciente já possui uma internação ativa (sem registro de saída).");
             }
 
             existente.setNome(dto.nome());
@@ -249,15 +253,15 @@ public class InternacaoService {
     @Transactional
     public PacienteInternado registrarNovaEntradaPaciente(UUID idPaciente, Usuario operador) {
         PacienteInternado paciente = pacienteRepository.findById(idPaciente)
-                .orElseThrow(() -> new IllegalArgumentException("Paciente internado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         validarPermissaoUnidade(operador, paciente.getUnidade());
 
         if (paciente.isObito()) {
-            throw new IllegalStateException("Operação bloqueada: Registro finalizado por Óbito não permite nova entrada.");
+            throw new RegraNegocioException("Registro finalizado", "Operação bloqueada: Registro finalizado por Óbito não permite nova entrada.");
         }
         if (paciente.isInternadoAtivo()) {
-            throw new IllegalStateException("Este paciente já está internado no momento.");
+            throw new RegraNegocioException("Paciente já internado", "Este paciente já está internado no momento.");
         }
 
         paciente.setStatus(StatusInternacao.INTERNADO);
@@ -278,15 +282,15 @@ public class InternacaoService {
     @Transactional
     public PacienteInternado registrarSaidaPaciente(UUID idPaciente, StatusInternacao statusSaida, Usuario operador) {
         PacienteInternado paciente = pacienteRepository.findById(idPaciente)
-                .orElseThrow(() -> new IllegalArgumentException("Paciente internado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         validarPermissaoUnidade(operador, paciente.getUnidade());
 
         if (!paciente.isInternadoAtivo()) {
-            throw new IllegalStateException("Este paciente já possui registro de saída.");
+            throw new RegraNegocioException("Saída já registrada", "Este paciente já possui registro de saída.");
         }
         if (statusSaida == null || statusSaida == StatusInternacao.INTERNADO) {
-            throw new IllegalArgumentException("Selecione um motivo de saída válido (Alta ou Óbito).");
+            throw new RegraNegocioException("Dados inválidos", "Selecione um motivo de saída válido (Alta ou Óbito).");
         }
 
         LocalDateTime agora = LocalDateTime.now();
@@ -329,25 +333,30 @@ public class InternacaoService {
     @Transactional
     public Acompanhante registrarEntradaAcompanhante(AcompanhanteRecord dto, Usuario operador) {
         if (dto.pacienteId() == null) {
-            throw new IllegalArgumentException("É obrigatório informar o paciente vinculado ao acompanhante.");
+            throw new RegraNegocioException("Dados obrigatórios", "É obrigatório informar o paciente vinculado ao acompanhante.");
         }
 
         validarPermissaoUnidade(operador, dto.unidade());
 
         PacienteInternado paciente = pacienteRepository.findById(dto.pacienteId())
-                .orElseThrow(() -> new IllegalArgumentException("Paciente internado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         validarPermissaoUnidade(operador, paciente.getUnidade());
         validarLimitesAcompanhante(paciente);
 
         String cpfLimpo = dto.cpf() != null ? dto.cpf().replaceAll("\\D", "") : null;
         if (acompanhanteRepository.existsByCpfAndHoraSaidaIsNull(cpfLimpo)) {
-            throw new IllegalStateException("Este acompanhante já possui uma entrada ativa sem registro de saída.");
+            throw new RegraNegocioException("Entrada já ativa", "Este acompanhante já possui uma entrada ativa sem registro de saída.");
         }
 
         Acompanhante acompanhante = acompanhanteRepository
                 .findFirstByCpfAndPacienteIdOrderByHoraEntradaDesc(cpfLimpo, paciente.getId())
                 .orElseGet(Acompanhante::new);
+
+        // Verifica se o acompanhante está ativo
+        if (acompanhante.getId() != null && Boolean.FALSE.equals(acompanhante.getAtivo())) {
+            throw new RegraNegocioException("Acompanhante desativado", "Acesso bloqueado: Este acompanhante está desativado e não pode registrar entrada.");
+        }
 
         acompanhante.setNome(dto.nome());
         acompanhante.setCpf(cpfLimpo);
@@ -374,12 +383,17 @@ public class InternacaoService {
     @Transactional
     public Acompanhante registrarNovaEntradaAcompanhante(UUID idAcompanhante, Usuario operador) {
         Acompanhante acompanhante = acompanhanteRepository.findById(idAcompanhante)
-                .orElseThrow(() -> new IllegalArgumentException("Acompanhante não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
         validarPermissaoUnidade(operador, acompanhante.getUnidade());
 
         if (acompanhante.getHoraSaida() == null) {
-            throw new IllegalStateException("Este acompanhante já possui uma entrada ativa.");
+            throw new RegraNegocioException("Entrada já ativa", "Este acompanhante já possui uma entrada ativa.");
+        }
+
+        // Verifica se o acompanhante está ativo
+        if (Boolean.FALSE.equals(acompanhante.getAtivo())) {
+            throw new RegraNegocioException("Acompanhante desativado", "Acesso bloqueado: Este acompanhante está desativado e não pode registrar entrada.");
         }
 
         PacienteInternado paciente = acompanhante.getPaciente();
@@ -387,7 +401,7 @@ public class InternacaoService {
         validarLimitesAcompanhante(paciente);
 
         if (acompanhanteRepository.existsByCpfAndHoraSaidaIsNull(acompanhante.getCpf())) {
-            throw new IllegalStateException("Este acompanhante já possui uma entrada ativa em outro vínculo.");
+            throw new RegraNegocioException("Entrada já ativa", "Este acompanhante já possui uma entrada ativa em outro vínculo.");
         }
 
         acompanhante.setUnidade(paciente.getUnidade());
@@ -411,12 +425,17 @@ public class InternacaoService {
     @Transactional
     public Acompanhante registrarSaidaAcompanhante(UUID idAcompanhante, Usuario operador) {
         Acompanhante acompanhante = acompanhanteRepository.findById(idAcompanhante)
-                .orElseThrow(() -> new IllegalArgumentException("Acompanhante não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
         validarPermissaoUnidade(operador, acompanhante.getUnidade());
 
         if (acompanhante.getHoraSaida() != null) {
-            throw new IllegalStateException("Este acompanhante já possui registro de saída.");
+            throw new RegraNegocioException("Saída já registrada", "Este acompanhante já possui registro de saída.");
+        }
+
+        // Verifica se o acompanhante está ativo
+        if (Boolean.FALSE.equals(acompanhante.getAtivo())) {
+            throw new RegraNegocioException("Acompanhante desativado", "Acesso bloqueado: Este acompanhante está desativado e não pode registrar saída.");
         }
 
         LocalDateTime agora = LocalDateTime.now();
@@ -460,7 +479,7 @@ public class InternacaoService {
     @Transactional
     public PacienteInternado editarPaciente(UUID id, PacienteInternadoRecord dto, Usuario operador) {
         PacienteInternado paciente = pacienteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Paciente internado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         validarPermissaoUnidade(operador, paciente.getUnidade());
         validarPermissaoUnidade(operador, dto.unidade());
@@ -469,7 +488,7 @@ public class InternacaoService {
         if (cpfLimpo != null && !cpfLimpo.equals(paciente.getCpf())) {
             pacienteRepository.findByCpf(cpfLimpo).ifPresent(outro -> {
                 if (!outro.getId().equals(id)) {
-                    throw new IllegalStateException("Já existe outro paciente cadastrado com este CPF.");
+                    throw new RegraNegocioException("CPF duplicado", "Já existe outro paciente cadastrado com este CPF.");
                 }
             });
         }
@@ -508,11 +527,11 @@ public class InternacaoService {
     @Transactional
     public void excluirPaciente(UUID id, Usuario operador) {
         if (!podeExcluir(operador)) {
-            throw new SecurityException("Acesso negado: Apenas Administrador do Sistema ou Administrador Geral pode apagar registros.");
+            throw new AcessoNegadoException("Apenas Administrador do Sistema ou Administrador Geral pode apagar registros.");
         }
 
         PacienteInternado paciente = pacienteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Paciente internado não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         validarPermissaoUnidade(operador, paciente.getUnidade());
 
@@ -525,12 +544,61 @@ public class InternacaoService {
     }
 
     // ==========================================
+    // ATIVAR / DESATIVAR ACOMPANHANTE
+    // ==========================================
+    @Transactional
+    public Acompanhante alternarStatusAcompanhante(UUID idAcompanhante, Usuario operador) {
+        Acompanhante acompanhante = acompanhanteRepository.findById(idAcompanhante)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
+
+        validarPermissaoUnidade(operador, acompanhante.getUnidade());
+
+        boolean novoStatus = !Boolean.TRUE.equals(acompanhante.getAtivo());
+        PacienteInternado paciente = acompanhante.getPaciente();
+
+        if (novoStatus) {
+            // Ao reativar, garante que o paciente não ultrapasse o limite total de acompanhantes ativos
+            if (paciente != null) {
+                int limiteTotal = paciente.getLimiteTotalEfetivo();
+                if (limiteTotal > 0) {
+                    long totalAtivos = acompanhanteRepository.countByPacienteAndAtivoTrue(paciente);
+                    if (totalAtivos >= limiteTotal) {
+                        throw new RegraNegocioException("Limite de acompanhantes atingido",
+                                "Não é possível reativar: O paciente já atingiu o limite de " + limiteTotal
+                                        + " acompanhantes ativos cadastrados.");
+                    }
+                }
+            }
+        } else {
+            // Ao desativar, se ainda estiver com entrada em aberto (horaSaida == null), registra a saída automaticamente
+            if (acompanhante.getHoraSaida() == null) {
+                LocalDateTime agora = LocalDateTime.now();
+                acompanhante.setHoraSaida(agora);
+                acompanhante.setUsuarioSaida(operador);
+
+                auditoriaService.registrar(operador, "SAIDA", ENTIDADE_ACOMPANHANTE, acompanhante.getId(), acompanhante.getNome(),
+                        "Saída automática por desativação | Paciente vinculado: "
+                                + (paciente != null ? paciente.getNome() : "-")
+                                + " | Entrada: " + (acompanhante.getHoraEntrada() != null ? acompanhante.getHoraEntrada().format(FMT) : "-")
+                                + " | Saída: " + agora.format(FMT));
+            }
+        }
+
+        acompanhante.setAtivo(novoStatus);
+        Acompanhante salvo = acompanhanteRepository.save(acompanhante);
+
+        auditoriaService.registrar(operador, "ALTERACAO_STATUS", ENTIDADE_ACOMPANHANTE, salvo.getId(), salvo.getNome(),
+                "Status alterado para: " + (novoStatus ? "Ativo" : "Inativo"));
+        return salvo;
+    }
+
+    // ==========================================
     // EDITAR E EXCLUIR ACOMPANHANTE
     // ==========================================
     @Transactional
     public Acompanhante editarAcompanhante(UUID id, AcompanhanteRecord dto, Usuario operador) {
         Acompanhante acompanhante = acompanhanteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Acompanhante não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
         validarPermissaoUnidade(operador, acompanhante.getUnidade());
         validarPermissaoUnidade(operador, dto.unidade());
@@ -540,7 +608,7 @@ public class InternacaoService {
         PacienteInternado paciente = acompanhante.getPaciente();
         if (dto.pacienteId() != null && (paciente == null || !paciente.getId().equals(dto.pacienteId()))) {
             paciente = pacienteRepository.findById(dto.pacienteId())
-                    .orElseThrow(() -> new IllegalArgumentException("Paciente vinculado não encontrado."));
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente vinculado não encontrado."));
             validarPermissaoUnidade(operador, paciente.getUnidade());
             acompanhante.setPaciente(paciente);
         }
@@ -569,11 +637,11 @@ public class InternacaoService {
     @Transactional
     public void excluirAcompanhante(UUID id, Usuario operador) {
         if (!podeExcluir(operador)) {
-            throw new SecurityException("Acesso negado: Apenas Administrador do Sistema ou Administrador Geral pode apagar registros.");
+            throw new AcessoNegadoException("Apenas Administrador do Sistema ou Administrador Geral pode apagar registros.");
         }
 
         Acompanhante acompanhante = acompanhanteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Acompanhante não encontrado."));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
         validarPermissaoUnidade(operador, acompanhante.getUnidade());
 
