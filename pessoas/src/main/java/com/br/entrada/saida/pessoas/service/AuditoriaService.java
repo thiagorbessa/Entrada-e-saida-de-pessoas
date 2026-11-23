@@ -173,7 +173,7 @@ public class AuditoriaService {
         String[] possiveisTabelas = {"logs_" + ano, "log_auditoria_" + ano, "auditoria_logs_" + ano};
 
         for (String nomeTabela : possiveisTabelas) {
-            String sql = "SELECT * FROM " + nomeTabela + " ORDER BY id DESC";
+            String sql = "SELECT * FROM " + nomeTabela + " ORDER BY data_hora DESC";
             try {
                 List<LogAuditoria> resultado = jdbcTemplate.query(sql, (rs, rowNum) -> {
                     LogAuditoria log = new LogAuditoria();

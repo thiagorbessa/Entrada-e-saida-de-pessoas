@@ -7,10 +7,11 @@ spring:
     password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
 
-    # --- CONFIGURAÇÃO H2 (Desativada/Comentada) ---
-    # url: jdbc:h2:mem:pessoas
-    # username: pessoas2024
-    # password:
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
 
   mvc:
     hiddenmethod:
