@@ -76,6 +76,12 @@ public class PessoaService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pessoa não encontrada."));
     }
 
+    @Transactional(readOnly = true)
+    public Pessoa buscarComUsuarioResponsavel(UUID id) {
+        return pessoaRepository.buscarComUsuarioResponsavel(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pessoa não encontrada."));
+    }
+
     @Transactional
     public void salvar(PessoaRequestDTO dto, Usuario usuarioLogado) {
         boolean administrador = isAdmin(usuarioLogado);

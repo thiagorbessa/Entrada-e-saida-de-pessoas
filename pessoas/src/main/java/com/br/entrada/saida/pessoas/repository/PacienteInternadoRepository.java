@@ -3,8 +3,10 @@ package com.br.entrada.saida.pessoas.repository;
 import com.br.entrada.saida.pessoas.model.PacienteInternado;
 import com.br.entrada.saida.pessoas.model.Unidade;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +22,10 @@ public interface PacienteInternadoRepository extends JpaRepository<PacienteInter
 
     List<PacienteInternado> findByUnidadeInOrderByHoraEntradaDesc(Set<Unidade> unidades);
     List<PacienteInternado> findByUnidadeInAndHoraSaidaIsNullOrderByNomeAsc(Set<Unidade> unidades);
+
+    @EntityGraph(attributePaths = {"usuarioEntrada", "usuarioSaida"})
+    @Query("SELECT p FROM PacienteInternado p WHERE p.id = :id")
+    Optional<PacienteInternado> buscarComUsuariosPorId(@Param("id") UUID id);
 
     @Modifying
     @Query("UPDATE PacienteInternado p SET p.limiteSimultaneosAcompanhantes = 1 WHERE p.limiteSimultaneosAcompanhantes IS NULL")

@@ -49,7 +49,7 @@ public class Pessoa {
 	private String identidade;
 
 	// Indica qual usuário do sistema cadastrou ou editou esta pessoa
-	@ManyToOne
+	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "usuario_id")
 	private Usuario usuarioResponsavel;
 

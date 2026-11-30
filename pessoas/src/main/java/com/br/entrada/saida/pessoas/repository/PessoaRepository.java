@@ -3,6 +3,7 @@ package com.br.entrada.saida.pessoas.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import com.br.entrada.saida.pessoas.model.Pessoa;
 import com.br.entrada.saida.pessoas.model.Unidade;
 import org.springframework.data.jpa.repository.Query;
@@ -91,4 +92,8 @@ public interface PessoaRepository extends JpaRepository<Pessoa, UUID> {
     boolean existsByCpf(String cpf);
     Optional<Pessoa> findByIdentidade(String identidade);
     Optional<Pessoa> findByNomeIgnoreCase(String nome);
+
+    @EntityGraph(attributePaths = "usuarioResponsavel")
+    @Query("SELECT p FROM Pessoa p WHERE p.id = :id")
+    Optional<Pessoa> buscarComUsuarioResponsavel(@Param("id") UUID id);
 }

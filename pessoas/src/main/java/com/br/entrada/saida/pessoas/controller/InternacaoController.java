@@ -2,6 +2,7 @@ package com.br.entrada.saida.pessoas.controller;
 
 import com.br.entrada.saida.pessoas.dto.AcompanhanteRecord;
 import com.br.entrada.saida.pessoas.dto.PacienteInternadoRecord;
+import com.br.entrada.saida.pessoas.configuration.UsuarioLogadoContexto;
 import com.br.entrada.saida.pessoas.model.Acompanhante;
 import com.br.entrada.saida.pessoas.model.PacienteInternado;
 import com.br.entrada.saida.pessoas.model.StatusInternacao;
@@ -9,7 +10,6 @@ import com.br.entrada.saida.pessoas.model.Unidade;
 import com.br.entrada.saida.pessoas.model.Usuario;
 import com.br.entrada.saida.pessoas.repository.AcompanhanteRepository;
 import com.br.entrada.saida.pessoas.repository.PacienteInternadoRepository;
-import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import com.br.entrada.saida.pessoas.service.InternacaoService;
 import com.br.entrada.saida.pessoas.exception.RecursoNaoEncontradoException;
 import jakarta.validation.Valid;
@@ -33,11 +33,10 @@ public class InternacaoController {
     private final InternacaoService internacaoService;
     private final PacienteInternadoRepository pacienteRepository;
     private final AcompanhanteRepository acompanhanteRepository;
-    private final UsuarioRepository usuarioRepository;
 
     private Usuario obterUsuarioLogado(Principal principal) {
         if (principal == null) return null;
-        return usuarioRepository.findByCpf(principal.getName()).orElse(null);
+        return UsuarioLogadoContexto.obterAtual();
     }
 
     private List<Unidade> obterUnidadesPermitidas(Usuario usuarioLogado) {
@@ -56,7 +55,6 @@ public class InternacaoController {
 
         model.addAttribute("usuarioLogado", usuarioLogado);
         model.addAttribute("pacientes", internacaoService.listarPacientesPorUsuario(usuarioLogado));
-        model.addAttribute("pacientesAtivos", internacaoService.listarPacientesAtivosPorUsuario(usuarioLogado));
         model.addAttribute("acompanhantes", internacaoService.listarAcompanhantesPorUsuario(usuarioLogado));
         model.addAttribute("unidades", obterUnidadesPermitidas(usuarioLogado));
         model.addAttribute("podeAlterarLimite", internacaoService.podeAlterarLimiteAcompanhantes(usuarioLogado));
@@ -135,7 +133,7 @@ public class InternacaoController {
     @GetMapping("/paciente/{id}/historico")
     public String historicoPaciente(@PathVariable UUID id, Model model, Principal principal, RedirectAttributes redirectAttributes) {
         Usuario usuarioLogado = obterUsuarioLogado(principal);
-        PacienteInternado paciente = pacienteRepository.findById(id)
+        PacienteInternado paciente = pacienteRepository.buscarComUsuariosPorId(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         internacaoService.validarPermissaoUnidade(usuarioLogado, paciente.getUnidade());
@@ -155,7 +153,7 @@ public class InternacaoController {
     @GetMapping("/acompanhante/{id}/historico")
     public String historicoAcompanhante(@PathVariable UUID id, Model model, Principal principal, RedirectAttributes redirectAttributes) {
         Usuario usuarioLogado = obterUsuarioLogado(principal);
-        Acompanhante acompanhante = acompanhanteRepository.findById(id)
+        Acompanhante acompanhante = acompanhanteRepository.buscarComRelacoesPorId(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
         internacaoService.validarPermissaoUnidade(usuarioLogado, acompanhante.getUnidade());

@@ -1,16 +1,17 @@
 package com.br.entrada.saida.pessoas.controller;
 
 import com.br.entrada.saida.pessoas.dto.PessoaRequestDTO;
+import com.br.entrada.saida.pessoas.configuration.UsuarioLogadoContexto;
 import com.br.entrada.saida.pessoas.exception.CpfPessoaDuplicadoException;
 import com.br.entrada.saida.pessoas.model.Pessoa;
 import com.br.entrada.saida.pessoas.model.Registro;
 import com.br.entrada.saida.pessoas.model.Unidade;
 import com.br.entrada.saida.pessoas.model.Usuario;
-import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import com.br.entrada.saida.pessoas.service.PessoaService;
 import com.br.entrada.saida.pessoas.service.RegistroService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,7 +25,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,11 +33,11 @@ import java.util.stream.Collectors;
 @Controller
 @RequestMapping("/pessoas")
 @RequiredArgsConstructor
+@Slf4j
 public class PessoaController {
 
 	private final PessoaService pessoaService;
 	private final RegistroService registroService;
-	private final UsuarioRepository usuarioRepository;
 
 	private static final java.util.Set<String> CAMPOS_ORDENACAO_PERMITIDOS = java.util.Set.of(
 			"cpf", "nome", "telefone", "unidade", "setor", "andar", "paciente", "observacao", "horaEntrada", "horaSaida"
@@ -45,7 +45,7 @@ public class PessoaController {
 
 	private Usuario obterUsuarioLogado(Principal principal) {
 		if (principal == null) return null;
-		return usuarioRepository.findByCpf(principal.getName()).orElse(null);
+		return UsuarioLogadoContexto.obterAtual();
 	}
 
 	private void prepararModelComUnidades(Model model, Usuario usuarioLogado) {
@@ -95,13 +95,11 @@ public class PessoaController {
 
 		Page<Pessoa> paginaPessoas = pessoaService.buscarPorTermoEUsuarioPaginado(termo, usuario, pageableComOrdenacao);
 
-		Map<UUID, Registro> ultimosRegistros = new HashMap<>();
-		for (Pessoa p : paginaPessoas.getContent()) {
-			Registro ultimo = registroService.buscarUltimoRegistroDaPessoa(p.getId());
-			if (ultimo != null) {
-				ultimosRegistros.put(p.getId(), ultimo);
-			}
-		}
+		List<UUID> ids = paginaPessoas.getContent().stream().map(Pessoa::getId).toList();
+		Map<UUID, Registro> ultimosRegistros = ids.isEmpty()
+				? Map.of()
+				: registroService.buscarUltimosRegistrosPorPessoas(ids).stream()
+						.collect(Collectors.toMap(r -> r.getPessoa().getId(), r -> r, (a, b) -> a));
 
 		int startElement = paginaPessoas.getTotalElements() == 0 ? 0 : (pageableComOrdenacao.getPageNumber() * pageableComOrdenacao.getPageSize()) + 1;
 		long endElement = Math.min((long) (pageableComOrdenacao.getPageNumber() + 1) * pageableComOrdenacao.getPageSize(), paginaPessoas.getTotalElements());
@@ -137,13 +135,11 @@ public class PessoaController {
 
 		Page<Pessoa> paginaPessoas = pessoaService.buscarPorTermoEUsuarioPaginado(termo, usuario, pageableComOrdenacao);
 
-		Map<UUID, Registro> ultimosRegistros = new HashMap<>();
-		for (Pessoa p : paginaPessoas.getContent()) {
-			Registro ultimo = registroService.buscarUltimoRegistroDaPessoa(p.getId());
-			if (ultimo != null) {
-				ultimosRegistros.put(p.getId(), ultimo);
-			}
-		}
+		List<UUID> ids = paginaPessoas.getContent().stream().map(Pessoa::getId).toList();
+		Map<UUID, Registro> ultimosRegistros = ids.isEmpty()
+				? Map.of()
+				: registroService.buscarUltimosRegistrosPorPessoas(ids).stream()
+						.collect(Collectors.toMap(r -> r.getPessoa().getId(), r -> r, (a, b) -> a));
 
 		model.addAttribute("paginaPessoas", paginaPessoas);
 		model.addAttribute("pessoas", paginaPessoas.getContent());
@@ -188,7 +184,8 @@ public class PessoaController {
 			prepararModelComUnidades(model, usuarioLogado);
 			return "pessoas/formulario";
 		} catch (Exception e) {
-			result.reject("erro", "Erro ao salvar pessoa: " + e.getMessage());
+			log.error("Erro ao salvar pessoa: {}", e.getMessage(), e);
+			result.reject("erro", "Não foi possível salvar o cadastro. Tente novamente mais tarde.");
 			prepararModelComUnidades(model, usuarioLogado);
 			return "pessoas/formulario";
 		}
@@ -235,7 +232,7 @@ public class PessoaController {
 			@PageableDefault(page = 0, size = 100, sort = "horaEntrada", direction = Sort.Direction.DESC) Pageable pageable,
 			Model model) {
 
-		Pessoa pessoa = pessoaService.buscarPorId(id);
+		Pessoa pessoa = pessoaService.buscarComUsuarioResponsavel(id);
 		Page<Registro> paginaRegistros = registroService.buscarHistoricoPorPessoaPaginado(id, pageable);
 
 		model.addAttribute("pessoa", pessoa);
@@ -256,7 +253,8 @@ public class PessoaController {
 		} catch (SecurityException e) {
 			redirectAttributes.addFlashAttribute("erro", e.getMessage());
 		} catch (Exception e) {
-			redirectAttributes.addFlashAttribute("erro", "Não foi possível excluir o registro: " + e.getMessage());
+			log.error("Não foi possível excluir o registro {}: {}", id, e.getMessage(), e);
+			redirectAttributes.addFlashAttribute("erro", "Não foi possível excluir o registro. Tente novamente mais tarde.");
 		}
 		return "redirect:/pessoas";
 	}

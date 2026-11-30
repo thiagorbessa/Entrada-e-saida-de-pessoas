@@ -12,9 +12,10 @@ import jakarta.persistence.Index; // <--- O IMPORT CORRETO DO JPA
 
 @Entity
 @Table(name = "log_auditoria", indexes = {
-        @Index(name = "idx_log_data_hora", columnList = "dataHora"),
-        @Index(name = "idx_log_usuario_cpf", columnList = "usuarioCpf"),
-        @Index(name = "idx_log_entidade_id", columnList = "entidadeId")
+        @Index(name = "idx_log_data_hora", columnList = "data_hora"),
+        @Index(name = "idx_log_usuario_cpf", columnList = "usuario_cpf"),
+        @Index(name = "idx_log_entidade_id", columnList = "entidade_id"),
+        @Index(name = "idx_log_entidade_historico", columnList = "entidade_id, entidade, data_hora")
 })
 @Getter
 @Setter

@@ -10,6 +10,7 @@ import com.br.entrada.saida.pessoas.model.Unidade;
 import com.br.entrada.saida.pessoas.model.Usuario;
 import com.br.entrada.saida.pessoas.repository.LogAuditoriaRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuditoriaService {
 
     private final LogAuditoriaRepository logRepository;
@@ -207,7 +209,7 @@ public class AuditoriaService {
         try {
             return jdbcTemplate.query(sql, (rs, rowNum) -> mapearPessoa(rs));
         } catch (Exception e) {
-            System.err.println("Erro ao listar pessoas do backup para o ano " + ano + ": " + e.getMessage());
+            log.warn("Erro ao listar pessoas do backup para o ano {}: {}", ano, e.getMessage());
             return new ArrayList<>();
         }
     }
@@ -223,7 +225,7 @@ public class AuditoriaService {
                 return lista.get(0);
             }
         } catch (Exception e) {
-            System.err.println("Erro ao buscar pessoa no backup " + ano + ": " + e.getMessage());
+            log.warn("Erro ao buscar pessoa no backup {}: {}", ano, e.getMessage());
         }
 
         Pessoa pessoaFallback = new Pessoa();
@@ -288,7 +290,7 @@ public class AuditoriaService {
                 return registro;
             }, idStr, idStr);
         } catch (Exception e) {
-            System.err.println("Erro ao listar registros de backup para o ano " + ano + ": " + e.getMessage());
+            log.warn("Erro ao listar registros de backup para o ano {}: {}", ano, e.getMessage());
             return new ArrayList<>();
         }
     }
@@ -325,7 +327,7 @@ public class AuditoriaService {
                 return pac;
             });
         } catch (Exception e) {
-            System.err.println("Erro ao listar pacientes internados do backup para o ano " + ano + ": " + e.getMessage());
+            log.warn("Erro ao listar pacientes internados do backup para o ano {}: {}", ano, e.getMessage());
             return new ArrayList<>();
         }
     }
@@ -361,7 +363,7 @@ public class AuditoriaService {
                 return acomp;
             });
         } catch (Exception e) {
-            System.err.println("Erro ao listar acompanhantes do backup para o ano " + ano + ": " + e.getMessage());
+            log.warn("Erro ao listar acompanhantes do backup para o ano {}: {}", ano, e.getMessage());
             return new ArrayList<>();
         }
     }

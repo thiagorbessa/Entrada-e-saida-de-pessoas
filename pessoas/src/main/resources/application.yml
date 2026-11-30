@@ -1,3 +1,9 @@
+server:
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,application/javascript,application/json
+    min-response-size: 1024
+
 spring:
   datasource:
     # --- CONFIGURAÇÃO MYSQL (Ativa) ---
@@ -18,15 +24,21 @@ spring:
       filter:
         enabled: true
 
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 7d
+          cache-public: true
+
   jpa:
-    show-sql: true
-    open-in-view: true
+    show-sql: false
+    open-in-view: false
     hibernate:
       ddl-auto: update
     properties:
       hibernate:
-        format_sql: true
-        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: false
 
   # --- CONFIGURAÇÃO CONSOLE H2 (Desativada) ---
   # h2:

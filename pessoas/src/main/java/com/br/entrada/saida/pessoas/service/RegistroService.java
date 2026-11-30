@@ -107,4 +107,12 @@ public class RegistroService {
         return registroRepository.findFirstByPessoaIdOrderByHoraEntradaDesc(pessoaId)
                 .orElse(null);
     }
+
+    @Transactional(readOnly = true)
+    public List<Registro> buscarUltimosRegistrosPorPessoas(List<UUID> pessoaIds) {
+        if (pessoaIds == null || pessoaIds.isEmpty()) {
+            return List.of();
+        }
+        return registroRepository.buscarUltimosRegistrosPorPessoas(pessoaIds);
+    }
 }

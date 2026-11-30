@@ -22,6 +22,7 @@ public class MfaInterceptor implements HandlerInterceptor {
 
         if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
             Usuario usuario = usuarioRepository.findByCpf(auth.getName()).orElse(null);
+            request.setAttribute(UsuarioLogadoContexto.ATRIBUTO_USUARIO, usuario);
 
             if (usuario != null && !usuario.isMfaAtivo()) {
                 int acessos = usuario.getAcessosSemMfa() == null ? 0 : usuario.getAcessosSemMfa();

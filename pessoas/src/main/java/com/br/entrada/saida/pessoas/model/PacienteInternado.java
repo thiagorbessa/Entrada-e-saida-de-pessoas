@@ -64,11 +64,11 @@ public class PacienteInternado {
 
     private LocalDateTime horaSaida;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_entrada_id")
     private Usuario usuarioEntrada;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_saida_id")
     private Usuario usuarioSaida;
 

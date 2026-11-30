@@ -13,7 +13,9 @@ import java.util.UUID;
 @Table(name = "acompanhantes", indexes = {
         @Index(name = "idx_acomp_cpf", columnList = "cpf"),
         @Index(name = "idx_acomp_paciente_id", columnList = "paciente_id"),
-        @Index(name = "idx_acomp_hora_entrada", columnList = "horaEntrada")
+        @Index(name = "idx_acomp_hora_entrada", columnList = "hora_entrada"),
+        @Index(name = "idx_acomp_paciente_hora_saida", columnList = "paciente_id, hora_saida"),
+        @Index(name = "idx_acomp_paciente_ativo", columnList = "paciente_id, ativo")
 })
 @Getter
 @Setter
@@ -53,7 +55,7 @@ public class Acompanhante {
 
     // Vínculo obrigatório com o paciente internado
     @NotNull(message = "O paciente vinculado é obrigatório")
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "paciente_id", nullable = false)
     private PacienteInternado paciente;
 
@@ -65,11 +67,11 @@ public class Acompanhante {
     @Column(name = "ativo", nullable = false)
     private Boolean ativo = true;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_entrada_id")
     private Usuario usuarioEntrada;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_saida_id")
     private Usuario usuarioSaida;
 

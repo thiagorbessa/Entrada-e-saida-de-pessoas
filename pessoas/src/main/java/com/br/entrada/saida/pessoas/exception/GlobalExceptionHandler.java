@@ -4,15 +4,20 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.ui.Model;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -115,17 +120,87 @@ public class GlobalExceptionHandler {
                 redirectAttributes, request, response, model);
     }
 
-    @ExceptionHandler({MethodArgumentTypeMismatchException.class, PropertyReferenceException.class, IllegalArgumentException.class})
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, PropertyReferenceException.class})
     public String handleBadRequest(Exception ex,
                                    RedirectAttributes redirectAttributes,
                                    HttpServletRequest request,
                                    HttpServletResponse response,
                                    Model model) {
         log.warn("Parâmetro inválido na requisição {}: {}", request.getRequestURI(), ex.getMessage());
-        String msg = (ex instanceof IllegalArgumentException && ex.getMessage() != null)
-                ? ex.getMessage()
-                : "Os parâmetros informados na requisição são inválidos.";
-        return responderErro(HttpStatus.BAD_REQUEST, "Requisição inválida", msg,
+        return responderErro(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "Os parâmetros informados na requisição são inválidos.",
+                redirectAttributes, request, response, model);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public String handleIllegalArgument(IllegalArgumentException ex,
+                                        RedirectAttributes redirectAttributes,
+                                        HttpServletRequest request,
+                                        HttpServletResponse response,
+                                        Model model) {
+        log.warn("Argumento inválido em {}: {}", request.getRequestURI(), ex.getMessage());
+        return responderErro(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "Os parâmetros informados na requisição são inválidos.",
+                redirectAttributes, request, response, model);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public String handleMissingParam(MissingServletRequestParameterException ex,
+                                     RedirectAttributes redirectAttributes,
+                                     HttpServletRequest request,
+                                     HttpServletResponse response,
+                                     Model model) {
+        log.warn("Parâmetro ausente em {}: {}", request.getRequestURI(), ex.getMessage());
+        return responderErro(HttpStatus.BAD_REQUEST, "Parâmetro ausente",
+                "Um parâmetro obrigatório não foi informado na requisição.",
+                redirectAttributes, request, response, model);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public String handleUnreadableMessage(HttpMessageNotReadableException ex,
+                                          RedirectAttributes redirectAttributes,
+                                          HttpServletRequest request,
+                                          HttpServletResponse response,
+                                          Model model) {
+        log.warn("Corpo da requisição ilegível em {}: {}", request.getRequestURI(), ex.getMessage());
+        return responderErro(HttpStatus.BAD_REQUEST, "Dados inválidos",
+                "Os dados enviados na requisição não podem ser lidos. Verifique o formato e tente novamente.",
+                redirectAttributes, request, response, model);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public String handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex,
+                                         RedirectAttributes redirectAttributes,
+                                         HttpServletRequest request,
+                                         HttpServletResponse response,
+                                         Model model) {
+        log.warn("Método HTTP não permitido em {}: {}", request.getRequestURI(), ex.getMessage());
+        return responderErro(HttpStatus.METHOD_NOT_ALLOWED, "Método não permitido",
+                "O método HTTP utilizado não é permitido para este endereço.",
+                redirectAttributes, request, response, model);
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public String handleMultipartError(MultipartException ex,
+                                       RedirectAttributes redirectAttributes,
+                                       HttpServletRequest request,
+                                       HttpServletResponse response,
+                                       Model model) {
+        log.warn("Falha no upload de arquivo em {}: {}", request.getRequestURI(), ex.getMessage());
+        return responderErro(HttpStatus.BAD_REQUEST, "Falha no upload",
+                "Não foi possível processar o arquivo enviado. Verifique o formato e tente novamente.",
+                redirectAttributes, request, response, model);
+    }
+
+    @ExceptionHandler(DataAccessResourceFailureException.class)
+    public String handleDatabaseUnavailable(DataAccessResourceFailureException ex,
+                                            RedirectAttributes redirectAttributes,
+                                            HttpServletRequest request,
+                                            HttpServletResponse response,
+                                            Model model) {
+        log.error("Banco de dados indisponível em {}: {}", request.getRequestURI(), ex.getMessage());
+        return responderErro(HttpStatus.SERVICE_UNAVAILABLE, "Serviço temporariamente indisponível",
+                "O sistema está temporariamente indisponível. Tente novamente em alguns instantes.",
                 redirectAttributes, request, response, model);
     }
 

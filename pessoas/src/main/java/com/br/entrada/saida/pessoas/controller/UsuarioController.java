@@ -10,6 +10,7 @@ import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import com.br.entrada.saida.pessoas.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 @Controller
 @RequestMapping("/usuarios")
 @RequiredArgsConstructor
+@Slf4j
 public class UsuarioController {
 
     private final UsuarioRepository usuarioRepository;
@@ -87,7 +89,8 @@ public class UsuarioController {
             prepararModelFormulario(model, usuarioLogado, isGeral);
             return "usuarios/formulario";
         } catch (Exception e) {
-            result.rejectValue("nomeCompleto", "error.geral", "Erro ao salvar usuário: " + e.getMessage());
+            log.error("Erro ao salvar usuário: {}", e.getMessage(), e);
+            result.rejectValue("nomeCompleto", "error.geral", "Não foi possível salvar o usuário. Tente novamente mais tarde.");
             prepararModelFormulario(model, usuarioLogado, isGeral);
             return "usuarios/formulario";
         }

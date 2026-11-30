@@ -1,13 +1,14 @@
 package com.br.entrada.saida.pessoas.controller;
 
 import com.br.entrada.saida.pessoas.model.LogAuditoria;
+import com.br.entrada.saida.pessoas.configuration.UsuarioLogadoContexto;
 import com.br.entrada.saida.pessoas.model.Pessoa;
 import com.br.entrada.saida.pessoas.model.Registro;
 import com.br.entrada.saida.pessoas.model.Usuario;
-import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import com.br.entrada.saida.pessoas.service.AuditoriaService;
 import com.br.entrada.saida.pessoas.service.BackupService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -29,15 +30,15 @@ import java.util.UUID;
 @Controller
 @RequestMapping("/auditoria")
 @RequiredArgsConstructor
+@Slf4j
 public class AuditoriaController {
 
     private final AuditoriaService auditoriaService;
     private final BackupService backupService;
-    private final UsuarioRepository usuarioRepository;
 
     private Usuario obterUsuarioLogado(Principal principal) {
         if (principal == null) return null;
-        return usuarioRepository.findByCpf(principal.getName()).orElse(null);
+        return UsuarioLogadoContexto.obterAtual();
     }
 
     private boolean ehAdminGeral(Usuario usuario) {
@@ -123,9 +124,8 @@ public class AuditoriaController {
             model.addAttribute("registros", registros);
             model.addAttribute("ano", ano);
         } catch (Exception e) {
-            System.err.println("EXCECAO REAL NO HISTORICO: " + e.getMessage());
-            e.printStackTrace(); // Mostra o erro real no console do Docker
-            model.addAttribute("erro", "Erro ao carregar dados do backup: " + e.getMessage());
+            log.error("Erro ao carregar dados do backup para o ano {}: {}", ano, e.getMessage());
+            model.addAttribute("erro", "Não foi possível carregar os dados do backup. Tente novamente mais tarde.");
         }
 
         model.addAttribute("usuarioLogado", usuario);
@@ -218,14 +218,14 @@ public class AuditoriaController {
                         apagar ? "BACKUP_E_APAGAR" : "BACKUP_E_MANTER",
                         "BACKUP", null, "Arquivamento do ano " + ano, mensagem);
             } catch (Exception e) {
-                System.err.println("Falha ao registrar log do arquivamento: " + e.getMessage());
+                log.warn("Falha ao registrar log do arquivamento: {}", e.getMessage());
             }
 
             redirect.addFlashAttribute("sucesso", mensagem);
         } catch (com.br.entrada.saida.pessoas.exception.SistemaException e) {
             redirect.addFlashAttribute("erro", e.getMessage());
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Falha inesperada ao arquivar o ano {}: {}", ano, e.getMessage());
             redirect.addFlashAttribute("erro", "Falha inesperada ao arquivar o ano " + ano + " (nada foi apagado).");
         }
 
@@ -256,14 +256,14 @@ public class AuditoriaController {
                 auditoriaService.registrar(usuario, "IMPORTAR_BACKUP", "BACKUP", null,
                         "Importação de dump SQL", mensagem);
             } catch (Exception e) {
-                System.err.println("Falha ao registrar log da importação: " + e.getMessage());
+                log.warn("Falha ao registrar log da importação: {}", e.getMessage());
             }
 
             redirect.addFlashAttribute("sucesso", mensagem);
         } catch (com.br.entrada.saida.pessoas.exception.SistemaException e) {
             redirect.addFlashAttribute("erro", e.getMessage());
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Falha inesperada na importação do arquivo {}: {}", arquivo.getOriginalFilename(), e.getMessage());
             redirect.addFlashAttribute("erro",
                     "Falha inesperada na importação. O banco pode estar parcialmente restaurado; refaça a importação com um arquivo válido.");
         }

@@ -11,8 +11,10 @@ import jakarta.persistence.Index;
 @Entity
 @Table(name = "registros", indexes = {
         @Index(name = "idx_registro_pessoa_id", columnList = "pessoa_id"),
-        @Index(name = "idx_registro_hora_entrada", columnList = "horaEntrada"),
-        @Index(name = "idx_registro_hora_saida", columnList = "horaSaida")
+        @Index(name = "idx_registro_hora_entrada", columnList = "hora_entrada"),
+        @Index(name = "idx_registro_hora_saida", columnList = "hora_saida"),
+        @Index(name = "idx_registro_pessoa_hora_entrada", columnList = "pessoa_id, hora_entrada"),
+        @Index(name = "idx_registro_pessoa_hora_saida", columnList = "pessoa_id, hora_saida")
 })
 @Getter
 @Setter
@@ -35,11 +37,11 @@ public class Registro {
     private String andar;
     private String paciente;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_entrada_id")
     private Usuario usuarioEntrada;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_saida_id")
     private Usuario usuarioSaida;
 

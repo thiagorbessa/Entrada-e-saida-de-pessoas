@@ -1,11 +1,10 @@
 package com.br.entrada.saida.pessoas.controller;
 
 import com.br.entrada.saida.pessoas.exception.RecursoNaoEncontradoException;
+import com.br.entrada.saida.pessoas.configuration.UsuarioLogadoContexto;
 import com.br.entrada.saida.pessoas.model.Usuario;
-import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import com.br.entrada.saida.pessoas.service.RegistroService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,14 +19,14 @@ import java.util.UUID;
 public class RegistroController {
 
     private final RegistroService registroService;
-    private final UsuarioRepository usuarioRepository;
 
     @PostMapping("/entrada")
     public String registrarEntrada(@RequestParam("pessoaId") UUID pessoaId,
-                                   Authentication auth,
                                    RedirectAttributes redirectAttributes) {
-        Usuario operador = usuarioRepository.findByCpf(auth.getName())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Operador autenticado não encontrado."));
+        Usuario operador = UsuarioLogadoContexto.obterAtual();
+        if (operador == null) {
+            throw new RecursoNaoEncontradoException("Operador autenticado não encontrado.");
+        }
 
         registroService.registrarEntrada(pessoaId, operador);
         redirectAttributes.addFlashAttribute("sucesso", "Entrada registrada com sucesso!");
@@ -37,10 +36,11 @@ public class RegistroController {
     @PostMapping("/saida")
     public String registrarSaida(@RequestParam("registroId") UUID registroId,
                                  @RequestParam(value = "pessoaId", required = false) UUID pessoaId,
-                                 Authentication auth,
                                  RedirectAttributes redirectAttributes) {
-        Usuario operador = usuarioRepository.findByCpf(auth.getName())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Operador autenticado não encontrado."));
+        Usuario operador = UsuarioLogadoContexto.obterAtual();
+        if (operador == null) {
+            throw new RecursoNaoEncontradoException("Operador autenticado não encontrado.");
+        }
 
         registroService.registrarSaida(registroId, operador);
         redirectAttributes.addFlashAttribute("sucesso", "Saída registrada com sucesso!");
