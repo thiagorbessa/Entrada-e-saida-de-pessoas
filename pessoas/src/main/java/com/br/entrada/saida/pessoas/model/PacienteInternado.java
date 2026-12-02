@@ -15,7 +15,8 @@ import java.util.UUID;
 @Table(name = "pacientes_internados", indexes = {
         @Index(name = "idx_paciente_int_cpf", columnList = "cpf"),
         @Index(name = "idx_paciente_int_nome", columnList = "nome"),
-        @Index(name = "idx_paciente_int_unidade", columnList = "unidade")
+        @Index(name = "idx_paciente_int_unidade", columnList = "unidade"),
+        @Index(name = "idx_paciente_int_hora_saida", columnList = "hora_saida")
 })
 @Getter
 @Setter
@@ -28,6 +29,10 @@ public class PacienteInternado {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
+
+    @Version
+    @Column(nullable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0")
+    private long version;
 
     @NotBlank(message = "O nome é obrigatório")
     @Column(nullable = false)

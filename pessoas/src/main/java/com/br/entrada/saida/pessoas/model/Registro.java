@@ -27,6 +27,10 @@ public class Registro {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Version
+    @Column(nullable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0")
+    private long version;
+
     private LocalDateTime horaEntrada;
     private LocalDateTime horaSaida;
 
@@ -45,7 +49,7 @@ public class Registro {
     @JoinColumn(name = "usuario_saida_id")
     private Usuario usuarioSaida;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pessoa_id")
     private Pessoa pessoa;
 

@@ -3,6 +3,7 @@ package com.br.entrada.saida.pessoas.controller;
 import com.br.entrada.saida.pessoas.exception.AcessoNegadoException;
 import com.br.entrada.saida.pessoas.exception.RecursoNaoEncontradoException;
 import com.br.entrada.saida.pessoas.model.Usuario;
+import com.br.entrada.saida.pessoas.configuration.UsuarioLogadoContexto;
 import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import com.br.entrada.saida.pessoas.service.AuditoriaService;
 import com.br.entrada.saida.pessoas.service.MfaService;
@@ -34,10 +35,10 @@ public class MfaController {
     private final UsuarioRepository usuarioRepository;
     private final MfaService mfaService;
     private final AuditoriaService auditoriaService;
+    private final UsuarioLogadoContexto usuarioLogadoContexto;
 
     private Usuario getUsuarioLogado(Authentication auth) {
-        if (auth == null || auth.getName() == null) return null;
-        return usuarioRepository.findByCpf(auth.getName()).orElse(null);
+        return auth == null ? null : usuarioLogadoContexto.obterAtual();
     }
 
     // ==================== 1. ETAPA DE LOGIN (/login-2fa) ====================

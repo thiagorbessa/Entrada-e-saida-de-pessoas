@@ -8,6 +8,11 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
@@ -20,6 +25,19 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        AccessDeniedHandler accessDeniedHandler = (request, response, exception) -> {
+            Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
+            boolean anonimo = autenticacao == null || !autenticacao.isAuthenticated()
+                    || autenticacao instanceof AnonymousAuthenticationToken;
+            boolean sessaoExpirada = anonimo && "POST".equalsIgnoreCase(request.getMethod())
+                    && request.getRequestedSessionId() != null && !request.isRequestedSessionIdValid();
+            if (sessaoExpirada) {
+                response.sendRedirect(request.getContextPath() + "/?sessaoExpirada=true");
+            } else {
+                new AccessDeniedHandlerImpl().handle(request, response, exception);
+            }
+        };
+
         http
                 .authorizeHttpRequests(auth -> auth
                         // Arquivos estáticos e login público
@@ -53,6 +71,16 @@ public class SecurityConfig {
                 .logout(logout -> logout
                         .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
                         .logoutSuccessUrl("/")
+                )
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, exception) -> {
+                            boolean sessaoExpirada = "POST".equalsIgnoreCase(request.getMethod())
+                                    && request.getRequestedSessionId() != null
+                                    && !request.isRequestedSessionIdValid();
+                            String destino = sessaoExpirada ? "/?sessaoExpirada=true" : "/";
+                            response.sendRedirect(request.getContextPath() + destino);
+                        })
+                        .accessDeniedHandler(accessDeniedHandler)
                 );
 
         return http.build();

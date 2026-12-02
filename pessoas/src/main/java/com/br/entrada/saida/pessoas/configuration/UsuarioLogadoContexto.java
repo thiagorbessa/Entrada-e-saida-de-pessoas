@@ -1,26 +1,31 @@
 package com.br.entrada.saida.pessoas.configuration;
 
 import com.br.entrada.saida.pessoas.model.Usuario;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
+import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.web.context.annotation.RequestScope;
 
-public final class UsuarioLogadoContexto {
+@Component
+@RequestScope
+@RequiredArgsConstructor
+public class UsuarioLogadoContexto {
 
-    public static final String ATRIBUTO_USUARIO = "usuarioLogadoAtual";
+    private final UsuarioRepository usuarioRepository;
+    private boolean consultado;
+    private Usuario usuarioAtual;
 
-    private UsuarioLogadoContexto() {
-    }
-
-    public static Usuario obterAtual() {
-        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes atributos) {
-            return obter(atributos.getRequest());
+    public Usuario obterAtual() {
+        if (!consultado) {
+            consultado = true;
+            Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
+            if (autenticacao != null && autenticacao.isAuthenticated()
+                    && autenticacao.getName() != null && !"anonymousUser".equals(autenticacao.getName())) {
+                usuarioAtual = usuarioRepository.buscarPorCpfComUnidades(autenticacao.getName()).orElse(null);
+            }
         }
-        return null;
-    }
-
-    public static Usuario obter(HttpServletRequest request) {
-        Object usuario = request.getAttribute(ATRIBUTO_USUARIO);
-        return usuario instanceof Usuario usuarioLogado ? usuarioLogado : null;
+        return usuarioAtual;
     }
 }

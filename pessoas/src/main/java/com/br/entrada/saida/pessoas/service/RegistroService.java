@@ -31,7 +31,7 @@ public class RegistroService {
             throw new RegraNegocioException("Identificador da pessoa é obrigatório.");
         }
 
-        Pessoa pessoa = pessoaRepository.findById(pessoaId)
+        Pessoa pessoa = pessoaRepository.buscarPorIdComBloqueio(pessoaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pessoa não encontrada."));
 
         boolean existeAberto = registroRepository
@@ -67,7 +67,7 @@ public class RegistroService {
             throw new RegraNegocioException("Identificador do registro é obrigatório.");
         }
 
-        Registro registro = registroRepository.findById(registroId)
+        Registro registro = registroRepository.findByIdComBloqueio(registroId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Registro de entrada não encontrado."));
 
         if (registro.getHoraSaida() != null) {

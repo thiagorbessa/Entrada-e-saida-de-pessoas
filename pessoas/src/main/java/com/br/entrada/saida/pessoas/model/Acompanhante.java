@@ -12,8 +12,10 @@ import java.util.UUID;
 @Entity
 @Table(name = "acompanhantes", indexes = {
         @Index(name = "idx_acomp_cpf", columnList = "cpf"),
+        @Index(name = "idx_acomp_unidade", columnList = "unidade"),
         @Index(name = "idx_acomp_paciente_id", columnList = "paciente_id"),
         @Index(name = "idx_acomp_hora_entrada", columnList = "hora_entrada"),
+        @Index(name = "idx_acomp_hora_saida", columnList = "hora_saida"),
         @Index(name = "idx_acomp_paciente_hora_saida", columnList = "paciente_id, hora_saida"),
         @Index(name = "idx_acomp_paciente_ativo", columnList = "paciente_id, ativo")
 })
@@ -28,6 +30,10 @@ public class Acompanhante {
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
+
+    @Version
+    @Column(nullable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0")
+    private long version;
 
     @NotBlank(message = "O nome é obrigatório")
     @Column(nullable = false)
@@ -64,7 +70,7 @@ public class Acompanhante {
 
     private LocalDateTime horaSaida;
 
-    @Column(name = "ativo", nullable = false)
+    @Column(name = "ativo", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
     private Boolean ativo = true;
 
     @ManyToOne(fetch = FetchType.LAZY)

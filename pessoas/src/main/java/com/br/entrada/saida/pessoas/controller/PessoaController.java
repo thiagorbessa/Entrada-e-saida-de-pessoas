@@ -3,6 +3,7 @@ package com.br.entrada.saida.pessoas.controller;
 import com.br.entrada.saida.pessoas.dto.PessoaRequestDTO;
 import com.br.entrada.saida.pessoas.configuration.UsuarioLogadoContexto;
 import com.br.entrada.saida.pessoas.exception.CpfPessoaDuplicadoException;
+import com.br.entrada.saida.pessoas.exception.RegraNegocioException;
 import com.br.entrada.saida.pessoas.model.Pessoa;
 import com.br.entrada.saida.pessoas.model.Registro;
 import com.br.entrada.saida.pessoas.model.Unidade;
@@ -17,12 +18,15 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.JpaSort;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.security.Principal;
 import java.util.List;
@@ -36,16 +40,16 @@ import java.util.stream.Collectors;
 @Slf4j
 public class PessoaController {
 
-	private final PessoaService pessoaService;
-	private final RegistroService registroService;
+ private final PessoaService pessoaService;
+ private final RegistroService registroService;
+ private final UsuarioLogadoContexto usuarioLogadoContexto;
 
 	private static final java.util.Set<String> CAMPOS_ORDENACAO_PERMITIDOS = java.util.Set.of(
 			"cpf", "nome", "telefone", "unidade", "setor", "andar", "paciente", "observacao", "horaEntrada", "horaSaida"
 	);
 
 	private Usuario obterUsuarioLogado(Principal principal) {
-		if (principal == null) return null;
-		return UsuarioLogadoContexto.obterAtual();
+		return principal == null ? null : usuarioLogadoContexto.obterAtual();
 	}
 
 	private void prepararModelComUnidades(Model model, Usuario usuarioLogado) {
@@ -163,7 +167,8 @@ public class PessoaController {
 						 BindingResult result,
 						 Model model,
 						 Principal principal,
-						 RedirectAttributes redirectAttributes) {
+						 RedirectAttributes redirectAttributes,
+						 @RequestParam(value = "foto", required = false) MultipartFile foto) {
 
 		Usuario usuarioLogado = obterUsuarioLogado(principal);
 
@@ -173,16 +178,22 @@ public class PessoaController {
 		}
 
 		try {
-			pessoaService.salvar(pessoaDto, usuarioLogado);
+			pessoaService.salvar(pessoaDto, usuarioLogado, foto);
 			redirectAttributes.addFlashAttribute("sucesso", "Cadastro salvo com sucesso!");
 		} catch (CpfPessoaDuplicadoException e) {
 			result.rejectValue("cpf", "error.cpf", e.getMessage());
+			prepararModelComUnidades(model, usuarioLogado);
+			return "pessoas/formulario";
+		} catch (RegraNegocioException e) {
+			result.reject("erro", e.getMessage());
 			prepararModelComUnidades(model, usuarioLogado);
 			return "pessoas/formulario";
 		} catch (SecurityException e) {
 			result.reject("erro", e.getMessage());
 			prepararModelComUnidades(model, usuarioLogado);
 			return "pessoas/formulario";
+		} catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+			throw e;
 		} catch (Exception e) {
 			log.error("Erro ao salvar pessoa: {}", e.getMessage(), e);
 			result.reject("erro", "Não foi possível salvar o cadastro. Tente novamente mais tarde.");
@@ -252,6 +263,8 @@ public class PessoaController {
 			redirectAttributes.addFlashAttribute("sucesso", "Registro de pessoa excluído com sucesso.");
 		} catch (SecurityException e) {
 			redirectAttributes.addFlashAttribute("erro", e.getMessage());
+		} catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+			throw e;
 		} catch (Exception e) {
 			log.error("Não foi possível excluir o registro {}: {}", id, e.getMessage(), e);
 			redirectAttributes.addFlashAttribute("erro", "Não foi possível excluir o registro. Tente novamente mais tarde.");

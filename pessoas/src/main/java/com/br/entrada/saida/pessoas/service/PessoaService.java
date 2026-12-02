@@ -6,9 +6,11 @@ import com.br.entrada.saida.pessoas.exception.CpfPessoaDuplicadoException;
 import com.br.entrada.saida.pessoas.exception.RecursoNaoEncontradoException;
 import com.br.entrada.saida.pessoas.exception.RegraNegocioException;
 import com.br.entrada.saida.pessoas.model.Pessoa;
+import com.br.entrada.saida.pessoas.model.TipoFotoCadastro;
 import com.br.entrada.saida.pessoas.model.Usuario;
 import com.br.entrada.saida.pessoas.repository.PessoaRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ public class PessoaService {
 
     private final PessoaRepository pessoaRepository;
     private final AuditoriaService auditoriaService;
+    private final FotoCadastroService fotoCadastroService;
 
     public boolean isAdmin(Usuario usuario) {
         if (usuario == null || usuario.getPerfil() == null) return false;
@@ -84,6 +87,11 @@ public class PessoaService {
 
     @Transactional
     public void salvar(PessoaRequestDTO dto, Usuario usuarioLogado) {
+        salvar(dto, usuarioLogado, null);
+    }
+
+    @Transactional
+    public void salvar(PessoaRequestDTO dto, Usuario usuarioLogado, MultipartFile foto) {
         boolean administrador = isAdmin(usuarioLogado);
 
         // Validação da unidade informada no formulário
@@ -143,6 +151,7 @@ public class PessoaService {
             pessoa = new Pessoa();
             detalhesAuditoria = "Cadastrou a pessoa na unidade " + dto.getUnidade();
         }
+        String cpfAnterior = pessoa.getCpf();
 
         String telLimpo = dto.getTelefone() != null ? dto.getTelefone().replaceAll("[^\\d]", "") : null;
 
@@ -163,6 +172,7 @@ public class PessoaService {
         }
 
         pessoaRepository.save(pessoa);
+        fotoCadastroService.atualizarFoto(TipoFotoCadastro.PESSOA, cpfAnterior, cpfLimpo, foto);
 
         String acao = isEdicao ? "EDICAO" : "CRIACAO";
         auditoriaService.registrar(usuarioLogado, acao, "PESSOA", pessoa.getId(), pessoa.getNome(), detalhesAuditoria);

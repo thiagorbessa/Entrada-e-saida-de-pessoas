@@ -6,17 +6,20 @@ import com.br.entrada.saida.pessoas.exception.CpfDuplicadoException;
 import com.br.entrada.saida.pessoas.exception.RegraNegocioException;
 import com.br.entrada.saida.pessoas.exception.SistemaException;
 import com.br.entrada.saida.pessoas.model.Usuario;
+import com.br.entrada.saida.pessoas.configuration.UsuarioLogadoContexto;
 import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import com.br.entrada.saida.pessoas.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.util.List;
 import java.util.UUID;
@@ -30,10 +33,10 @@ public class UsuarioController {
 
     private final UsuarioRepository usuarioRepository;
     private final UsuarioService usuarioService;
+    private final UsuarioLogadoContexto usuarioLogadoContexto;
 
     private Usuario getUsuarioLogado(Authentication auth) {
-        if (auth == null || auth.getName() == null) return null;
-        return usuarioRepository.findByCpf(auth.getName()).orElse(null);
+        return auth == null ? null : usuarioLogadoContexto.obterAtual();
     }
 
     private boolean isAdminGeral(Authentication auth) {
@@ -88,6 +91,8 @@ public class UsuarioController {
             result.rejectValue("nomeCompleto", "error.regra", e.getMessage());
             prepararModelFormulario(model, usuarioLogado, isGeral);
             return "usuarios/formulario";
+        } catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Erro ao salvar usuário: {}", e.getMessage(), e);
             result.rejectValue("nomeCompleto", "error.geral", "Não foi possível salvar o usuário. Tente novamente mais tarde.");
@@ -104,11 +109,9 @@ public class UsuarioController {
 
         List<Usuario> usuarios;
         if (isGeral) {
-            usuarios = usuarioRepository.findAll();
+            usuarios = usuarioRepository.buscarTodosComUnidades();
         } else {
-            usuarios = usuarioRepository.findAll().stream()
-                    .filter(u -> "ROLE_USER".equals(u.getPerfil()))
-                    .collect(Collectors.toList());
+            usuarios = usuarioRepository.buscarPorPerfilComUnidades("ROLE_USER");
         }
 
         model.addAttribute("usuarios", usuarios);
@@ -154,6 +157,8 @@ public class UsuarioController {
             redirectAttributes.addFlashAttribute("sucesso", "Senha alterada com sucesso!");
         } catch (SistemaException e) {
             redirectAttributes.addFlashAttribute("erro", e.getMessage());
+        } catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+            throw e;
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("erro", "Não foi possível alterar a senha. Tente novamente.");
         }

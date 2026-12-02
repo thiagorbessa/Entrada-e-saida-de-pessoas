@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.security.Principal;
 import java.time.Year;
@@ -35,10 +37,11 @@ public class AuditoriaController {
 
     private final AuditoriaService auditoriaService;
     private final BackupService backupService;
+    private final UsuarioLogadoContexto usuarioLogadoContexto;
 
     private Usuario obterUsuarioLogado(Principal principal) {
         if (principal == null) return null;
-        return UsuarioLogadoContexto.obterAtual();
+        return usuarioLogadoContexto.obterAtual();
     }
 
     private boolean ehAdminGeral(Usuario usuario) {
@@ -100,6 +103,8 @@ public class AuditoriaController {
             List<Pessoa> pessoas = auditoriaService.listarPessoasPorAnoBackup(ano);
             model.addAttribute("pessoas", pessoas);
             model.addAttribute("ano", ano);
+        } catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+            throw e;
         } catch (Exception e) {
             model.addAttribute("erro", "Não existe tabela de backup de pessoas para o ano de " + ano + ".");
         }
@@ -123,8 +128,10 @@ public class AuditoriaController {
             model.addAttribute("pessoa", pessoa);
             model.addAttribute("registros", registros);
             model.addAttribute("ano", ano);
+        } catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("Erro ao carregar dados do backup para o ano {}: {}", ano, e.getMessage());
+            log.error("Erro ao carregar dados do backup para o ano {}", ano, e);
             model.addAttribute("erro", "Não foi possível carregar os dados do backup. Tente novamente mais tarde.");
         }
 
@@ -143,6 +150,8 @@ public class AuditoriaController {
             List<LogAuditoria> logsBackup = auditoriaService.listarLogsPorAnoBackup(ano);
             model.addAttribute("logs", logsBackup);
             model.addAttribute("ano", ano);
+        } catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+            throw e;
         } catch (Exception e) {
             model.addAttribute("erro", "Não existe tabela de backup de logs para o ano de " + ano + ".");
         }
@@ -162,6 +171,8 @@ public class AuditoriaController {
             model.addAttribute("pacientes", auditoriaService.listarPacientesInternadosPorAnoBackup(ano));
             model.addAttribute("acompanhantes", auditoriaService.listarAcompanhantesPorAnoBackup(ano));
             model.addAttribute("ano", ano);
+        } catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+            throw e;
         } catch (Exception e) {
             model.addAttribute("erro", "Não existem tabelas de backup de internação para o ano de " + ano + ".");
         }
@@ -218,14 +229,16 @@ public class AuditoriaController {
                         apagar ? "BACKUP_E_APAGAR" : "BACKUP_E_MANTER",
                         "BACKUP", null, "Arquivamento do ano " + ano, mensagem);
             } catch (Exception e) {
-                log.warn("Falha ao registrar log do arquivamento: {}", e.getMessage());
+                log.warn("Falha ao registrar log do arquivamento", e);
             }
 
             redirect.addFlashAttribute("sucesso", mensagem);
         } catch (com.br.entrada.saida.pessoas.exception.SistemaException e) {
             redirect.addFlashAttribute("erro", e.getMessage());
+        } catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("Falha inesperada ao arquivar o ano {}: {}", ano, e.getMessage());
+            log.error("Falha inesperada ao arquivar o ano {}", ano, e);
             redirect.addFlashAttribute("erro", "Falha inesperada ao arquivar o ano " + ano + " (nada foi apagado).");
         }
 
@@ -256,14 +269,16 @@ public class AuditoriaController {
                 auditoriaService.registrar(usuario, "IMPORTAR_BACKUP", "BACKUP", null,
                         "Importação de dump SQL", mensagem);
             } catch (Exception e) {
-                log.warn("Falha ao registrar log da importação: {}", e.getMessage());
+                log.warn("Falha ao registrar log da importação", e);
             }
 
             redirect.addFlashAttribute("sucesso", mensagem);
         } catch (com.br.entrada.saida.pessoas.exception.SistemaException e) {
             redirect.addFlashAttribute("erro", e.getMessage());
+        } catch (DataAccessResourceFailureException | CannotCreateTransactionException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("Falha inesperada na importação do arquivo {}: {}", arquivo.getOriginalFilename(), e.getMessage());
+            log.error("Falha inesperada na importação do arquivo {}", arquivo.getOriginalFilename(), e);
             redirect.addFlashAttribute("erro",
                     "Falha inesperada na importação. O banco pode estar parcialmente restaurado; refaça a importação com um arquivo válido.");
         }

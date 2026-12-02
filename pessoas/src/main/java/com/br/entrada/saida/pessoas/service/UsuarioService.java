@@ -9,6 +9,7 @@ import com.br.entrada.saida.pessoas.model.Usuario;
 import com.br.entrada.saida.pessoas.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,11 +27,11 @@ public class UsuarioService {
     private final JdbcTemplate jdbcTemplate;
 
     public List<Usuario> listarTodos() {
-        return usuarioRepository.findAll();
+        return usuarioRepository.buscarTodosComUnidades();
     }
 
     public Usuario buscarPorId(UUID id) {
-        return usuarioRepository.findById(id)
+        return usuarioRepository.buscarPorIdComUnidades(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado."));
     }
 
@@ -158,7 +159,13 @@ public class UsuarioService {
         );
 
         // 5. Exclui o usuário
-        usuarioRepository.delete(usuario);
+        try {
+            usuarioRepository.delete(usuario);
+            usuarioRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new RegraNegocioException("Usuário com registros vinculados",
+                    "Este usuário tem registros vinculados e não pode ser excluído.");
+        }
     }
 
     private void desvincularColunaUsuario(String tabela, String coluna, String idStr) {

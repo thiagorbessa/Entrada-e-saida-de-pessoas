@@ -27,11 +27,21 @@
             <span th:text="${erro}"></span>
         </div>
 
+        <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;">
+            <a th:href="@{/internacao(termo=${termo},todos=true,pacienteSize=${pacienteSize},pacienteSort=${pacienteSort},pacienteDirection=${pacienteDirection},acompanhanteSize=${acompanhanteSize},acompanhanteSort=${acompanhanteSort},acompanhanteDirection=${acompanhanteDirection})}"
+               class="btn" th:classappend="${todos ? ' btn-salvar' : ' btn-limpar'}">Todos</a>
+            <a th:href="@{/internacao(termo=${termo},todos=false,historico=false,pacienteSize=${pacienteSize},pacienteSort=${pacienteSort},pacienteDirection=${pacienteDirection},acompanhanteSize=${acompanhanteSize},acompanhanteSort=${acompanhanteSort},acompanhanteDirection=${acompanhanteDirection})}"
+               class="btn" th:classappend="${!todos && !historico ? ' btn-salvar' : ' btn-limpar'}">Em andamento</a>
+            <a th:href="@{/internacao(termo=${termo},todos=false,historico=true,pacienteSize=${pacienteSize},pacienteSort=${pacienteSort},pacienteDirection=${pacienteDirection},acompanhanteSize=${acompanhanteSize},acompanhanteSort=${acompanhanteSort},acompanhanteDirection=${acompanhanteDirection})}"
+               class="btn" th:classappend="${!todos && historico ? ' btn-salvar' : ' btn-limpar'}">Histórico encerrado</a>
+        </div>
+
         <!-- Campo de Pesquisa em Tempo Real e Botões Novos -->
         <div class="busca-container">
             <div class="busca-wrapper">
                 <input type="text" id="busca-internacao" class="campo-busca"
-                       placeholder="Filtrar por nome, CPF, leito, unidade ou paciente..." autocomplete="off" />
+                       placeholder="Filtrar por nome, CPF, leito, unidade ou paciente..." autocomplete="off"
+                       th:value="${termo}" />
                 <a id="limpar-busca-internacao" class="btn-busca-limpar" href="javascript:void(0)">Limpar</a>
                 <button type="button" class="btn btn-salvar" onclick="abrirModal('modalNovoPaciente')">+ Novo Paciente</button>
                 <button type="button" class="btn-novo" onclick="abrirModalNovoAcompanhante()">+ Novo Acompanhante</button>
@@ -42,7 +52,7 @@
         <!-- TABELA 1: PACIENTES INTERNADOS                                 -->
         <!-- ============================================================== -->
         <h2 class="titulo-secao" style="font-size: 1.15rem; color: var(--cor-marca); margin: 10px 0 12px 0;">
-            Pacientes Internados
+            <span th:text="${todos ? 'Todos os Pacientes' : (historico ? 'Histórico de Pacientes' : 'Pacientes Internados')}">Todos os Pacientes</span>
         </h2>
 
         <div class="tabela-responsiva tabela-pessoas-responsiva mb-15">
@@ -81,16 +91,16 @@
 
                 <thead>
                 <tr>
-                    <th><button type="button" class="btn-ordenar" data-col="0" data-tipo="texto">CPF ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="1" data-tipo="texto">Nome ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="2" data-tipo="texto">Telefone ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="3" data-tipo="texto">Unidade ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="4" data-tipo="texto">Andar ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="5" data-tipo="texto">Leito ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="6" data-tipo="data">Hora Entrada ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="7" data-tipo="data">Hora Saída ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="8" data-tipo="texto">Status ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="9" data-tipo="texto">Observação ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="cpf">CPF ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="nome">Nome ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="telefone">Telefone ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="unidade">Unidade ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="andar">Andar ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="leito">Leito ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="horaEntrada">Hora Entrada ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="horaSaida">Hora Saída ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="status">Status ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="observacao">Observação ↕</button></th>
                     <th>Ação</th>
                     <th>Histórico</th>
                     <th>Editar</th>
@@ -167,6 +177,7 @@
                            th:data-limite="${pac.limiteTotalEfetivo}"
                            th:data-simultaneos="${pac.limiteSimultaneosEfetivo}"
                            th:data-autorizado="${pac.autorizadoPor}"
+                           th:data-foto-url="@{/fotos/PACIENTE/{cpf}(cpf=${pac.cpf})}"
                            onclick="abrirModalEditarPaciente(this)">Editar</a>
                     </td>
 
@@ -178,22 +189,24 @@
                     </td>
                 </tr>
 
-                <tr class="linha-vazia" th:style="${pacientes != null && !#lists.isEmpty(pacientes)} ? 'display:none;' : ''">
+                <tr class="linha-vazia" th:if="${#lists.isEmpty(pacientes)}">
                     <td colspan="14" class="text-center" style="padding: 20px; color: #6c757d;">
-                        Nenhum paciente internado registrado.
+                        <span th:text="${todos ? 'Nenhum paciente cadastrado.' : (historico ? 'Nenhum paciente encerrado encontrado.' : 'Nenhum paciente internado no momento.')}">Nenhum paciente cadastrado.</span>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
 
-        <div id="paginacao-pacientes" class="paginacao-container mb-25"></div>
+        <div id="paginacao-pacientes" class="paginacao-container mb-25"
+             data-page-param="pacientePage" data-size-param="pacienteSize"
+             th:attr="data-current-page=${paginaPacientes.number},data-total-pages=${paginaPacientes.totalPages},data-total-elements=${paginaPacientes.totalElements},data-page-size=${paginaPacientes.size}"></div>
 
         <!-- ============================================================== -->
         <!-- TABELA 2: ACOMPANHANTES                                        -->
         <!-- ============================================================== -->
         <h2 class="titulo-secao" style="font-size: 1.15rem; color: var(--cor-marca); margin: 20px 0 12px 0;">
-            Acompanhantes
+            <span th:text="${todos ? 'Todos os Acompanhantes' : (historico ? 'Histórico de Acompanhantes' : 'Acompanhantes Presentes')}">Todos os Acompanhantes</span>
         </h2>
 
         <div class="tabela-responsiva tabela-pessoas-responsiva mb-15">
@@ -233,15 +246,15 @@
 
                 <thead>
                 <tr>
-                    <th><button type="button" class="btn-ordenar" data-col="0" data-tipo="texto">CPF ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="1" data-tipo="texto">Nome ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="2" data-tipo="texto">Telefone ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="3" data-tipo="texto">Paciente Vinculado ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="4" data-tipo="texto">Unidade ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="5" data-tipo="texto">Andar ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="6" data-tipo="texto">Leito ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="7" data-tipo="data">Hora Entrada ↕</button></th>
-                    <th><button type="button" class="btn-ordenar" data-col="8" data-tipo="data">Hora Saída ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="cpf">CPF ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="nome">Nome ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="telefone">Telefone ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="paciente.nome">Paciente Vinculado ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="unidade">Unidade ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="andar">Andar ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="leito">Leito ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="horaEntrada">Hora Entrada ↕</button></th>
+                    <th><button type="button" class="btn-ordenar" data-sort-field="horaSaida">Hora Saída ↕</button></th>
                     <th>Status</th>
                     <th>Ação</th>
                     <th>Histórico</th>
@@ -313,12 +326,18 @@
                            class="link-acao"
                            th:data-id="${acomp.id}"
                            th:data-paciente-id="${acomp.paciente != null ? acomp.paciente.id : ''}"
+                           th:data-paciente-nome="${acomp.paciente != null ? acomp.paciente.nome : ''}"
+                           th:data-paciente-cpf="${acomp.paciente != null ? acomp.paciente.cpf : ''}"
+                           th:data-paciente-unidade="${acomp.paciente != null ? acomp.paciente.unidade : ''}"
+                           th:data-paciente-andar="${acomp.paciente != null ? acomp.paciente.andar : ''}"
+                           th:data-paciente-leito="${acomp.paciente != null ? acomp.paciente.leito : ''}"
                            th:data-nome="${acomp.nome}"
                            th:data-cpf="${acomp.cpf}"
                            th:data-telefone="${acomp.telefone}"
                            th:data-unidade="${acomp.unidade}"
                            th:data-andar="${acomp.andar}"
                            th:data-leito="${acomp.leito}"
+                           th:data-foto-url="@{/fotos/ACOMPANHANTE/{cpf}(cpf=${acomp.cpf})}"
                            onclick="abrirModalEditarAcompanhante(this)">Editar</a>
                     </td>
 
@@ -341,16 +360,18 @@
                     </td>
                 </tr>
 
-                <tr class="linha-vazia" th:style="${acompanhantes != null && !#lists.isEmpty(acompanhantes)} ? 'display:none;' : ''">
+                <tr class="linha-vazia" th:if="${#lists.isEmpty(acompanhantes)}">
                     <td colspan="14" class="text-center" style="padding: 20px; color: #6c757d;">
-                        Nenhum acompanhante registrado.
+                        <span th:text="${todos ? 'Nenhum acompanhante cadastrado.' : (historico ? 'Nenhum acompanhante encerrado encontrado.' : 'Nenhum acompanhante presente no momento.')}">Nenhum acompanhante cadastrado.</span>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
 
-        <div id="paginacao-acompanhantes" class="paginacao-container"></div>
+        <div id="paginacao-acompanhantes" class="paginacao-container"
+             data-page-param="acompanhantePage" data-size-param="acompanhanteSize"
+             th:attr="data-current-page=${paginaAcompanhantes.number},data-total-pages=${paginaAcompanhantes.totalPages},data-total-elements=${paginaAcompanhantes.totalElements},data-page-size=${paginaAcompanhantes.size}"></div>
 
     </div>
 </main>
@@ -367,7 +388,7 @@
             <button type="button" class="close-btn" onclick="fecharModal('modalNovoPaciente')">&times;</button>
         </div>
 
-        <form th:action="@{/internacao/paciente}" method="post" class="form-grid form-limpar-cpf">
+        <form th:action="@{/internacao/paciente}" method="post" enctype="multipart/form-data" class="form-grid form-limpar-cpf">
             <div class="form-group full-width">
                 <label>Nome Completo <span class="obrigatorio">*</span></label>
                 <input type="text" name="nome" class="form-control" required />
@@ -405,6 +426,8 @@
                 <label>Observação</label>
                 <input type="text" name="observacao" class="form-control" />
             </div>
+
+            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoNovoPaciente', '')}"></div>
 
             <!-- Bloco exclusivo para ROLE_GERAL e ROLE_SISTEMA -->
             <div sec:authorize="hasAnyRole('SISTEMA', 'GERAL')" class="full-width"
@@ -493,7 +516,7 @@
             <button type="button" class="close-btn" onclick="fecharModal('modalEditarPaciente')">&times;</button>
         </div>
 
-        <form id="formEditarPaciente" method="post" class="form-grid form-limpar-cpf">
+        <form id="formEditarPaciente" method="post" enctype="multipart/form-data" class="form-grid form-limpar-cpf">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
             <div class="form-group full-width">
@@ -533,6 +556,8 @@
                 <label>Observação</label>
                 <input type="text" id="editPacObservacao" name="observacao" class="form-control" />
             </div>
+
+            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoEditarPaciente', '')}"></div>
 
             <!-- Bloco exclusivo para ROLE_GERAL e ROLE_SISTEMA -->
             <div sec:authorize="hasAnyRole('SISTEMA', 'GERAL')" class="full-width"
@@ -589,7 +614,7 @@
             <button type="button" class="close-btn" onclick="fecharModal('modalNovoAcompanhante')">&times;</button>
         </div>
 
-        <form th:action="@{/internacao/acompanhante}" method="post" class="form-grid form-limpar-cpf">
+        <form th:action="@{/internacao/acompanhante}" method="post" enctype="multipart/form-data" class="form-grid form-limpar-cpf">
             <div class="form-group full-width">
                 <label for="selectPacienteAcomp">Paciente Internado Vinculado <span class="obrigatorio">*</span></label>
 
@@ -601,8 +626,7 @@
 
                 <select name="pacienteId" id="selectPacienteAcomp" class="form-control" required size="5" onchange="preencherLocalPaciente(this)">
                     <option value="" disabled selected>Selecione o paciente internado...</option>
-                    <option th:each="pac : ${pacientes}"
-                            th:if="${pac.internadoAtivo}"
+                    <option th:each="pac : ${pacientesAtivos}"
                             th:value="${pac.id}"
                             th:data-unidade="${pac.unidade}"
                             th:data-andar="${pac.andar}"
@@ -651,6 +675,8 @@
                        style="background-color: #e9ecef; color: #495057; cursor: not-allowed;" />
             </div>
 
+            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoNovoAcompanhante', '')}"></div>
+
             <div class="modal-actions full-width">
                 <button type="button" class="btn btn-limpar" onclick="fecharModal('modalNovoAcompanhante')">Cancelar</button>
                 <button type="submit" class="btn btn-salvar">Salvar</button>
@@ -667,7 +693,7 @@
             <button type="button" class="close-btn" onclick="fecharModal('modalEditarAcompanhante')">&times;</button>
         </div>
 
-        <form id="formEditarAcompanhante" method="post" class="form-grid form-limpar-cpf">
+        <form id="formEditarAcompanhante" method="post" enctype="multipart/form-data" class="form-grid form-limpar-cpf">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
             <div class="form-group full-width">
@@ -682,7 +708,7 @@
                 <select id="editAcompPaciente" name="pacienteId" class="form-control" required size="5"
                         onchange="preencherLocalPacienteEditar(this)">
                     <option value="" disabled>Selecione um paciente...</option>
-                    <option th:each="pac : ${pacientes}"
+                    <option th:each="pac : ${pacientesAtivos}"
                             th:value="${pac.id}"
                             th:data-unidade="${pac.unidade}"
                             th:data-andar="${pac.andar}"
@@ -731,6 +757,8 @@
                        style="background-color: #e9ecef; color: #495057; cursor: not-allowed;" />
             </div>
 
+            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoEditarAcompanhante', '')}"></div>
+
             <div class="modal-actions full-width">
                 <button type="button" class="btn btn-limpar" onclick="fecharModal('modalEditarAcompanhante')">Cancelar</button>
                 <button type="submit" class="btn btn-salvar">Salvar Alterações</button>
@@ -743,10 +771,18 @@
     const contextPath = /*[[@{/}]]*/ '/';
 
     function abrirModal(id) {
+        if (window.definirFotoExistente) {
+            const widget = {
+                modalNovoPaciente: 'fotoNovoPaciente',
+                modalNovoAcompanhante: 'fotoNovoAcompanhante'
+            }[id];
+            if (widget) window.definirFotoExistente(widget, '');
+        }
         document.getElementById(id).style.display = 'flex';
     }
 
     function fecharModal(id) {
+        if (window.pararCapturasNoModal) window.pararCapturasNoModal(id);
         document.getElementById(id).style.display = 'none';
     }
 
@@ -815,6 +851,9 @@
         document.getElementById('editPacAndar').value = el.getAttribute('data-andar') || '';
         document.getElementById('editPacLeito').value = el.getAttribute('data-leito') || '';
         document.getElementById('editPacObservacao').value = el.getAttribute('data-observacao') || '';
+        if (window.definirFotoExistente) {
+            window.definirFotoExistente('fotoEditarPaciente', el.getAttribute('data-foto-url') || '');
+        }
 
         const campoSimultaneos = document.getElementById('editPacLimiteSimultaneos');
         const campoLimite = document.getElementById('editPacLimiteTotal');
@@ -845,13 +884,27 @@
         }
 
         document.getElementById('formEditarAcompanhante').action = base + 'internacao/acompanhante/editar/' + id;
-        document.getElementById('editAcompPaciente').value = el.getAttribute('data-paciente-id') || '';
+        const selectPaciente = document.getElementById('editAcompPaciente');
+        const pacienteId = el.getAttribute('data-paciente-id') || '';
+        if (pacienteId && !Array.from(selectPaciente.options).some(opcao => opcao.value === pacienteId)) {
+            const nomePaciente = el.getAttribute('data-paciente-nome') || 'Paciente';
+            const cpfPaciente = el.getAttribute('data-paciente-cpf') || '';
+            const opcaoHistorica = new Option(`${nomePaciente} (CPF: ${cpfPaciente})`, pacienteId);
+            opcaoHistorica.dataset.unidade = el.getAttribute('data-paciente-unidade') || '';
+            opcaoHistorica.dataset.andar = el.getAttribute('data-paciente-andar') || '';
+            opcaoHistorica.dataset.leito = el.getAttribute('data-paciente-leito') || '';
+            selectPaciente.add(opcaoHistorica);
+        }
+        selectPaciente.value = pacienteId;
         document.getElementById('editAcompNome').value = el.getAttribute('data-nome') || '';
         document.getElementById('editAcompCpf').value = el.getAttribute('data-cpf') || '';
         document.getElementById('editAcompTelefone').value = el.getAttribute('data-telefone') || '';
         document.getElementById('editAcompUnidade').value = el.getAttribute('data-unidade') || '';
         document.getElementById('editAcompAndar').value = el.getAttribute('data-andar') || '';
         document.getElementById('editAcompLeito').value = el.getAttribute('data-leito') || '';
+        if (window.definirFotoExistente) {
+            window.definirFotoExistente('fotoEditarAcompanhante', el.getAttribute('data-foto-url') || '');
+        }
 
         abrirModal('modalEditarAcompanhante');
     }
@@ -1061,34 +1114,131 @@
             };
         }
 
-        const ctrlPacientes = criarTabelaInterativa('tabela-pacientes', 'paginacao-pacientes');
-        const ctrlAcompanhantes = criarTabelaInterativa('tabela-acompanhantes', 'paginacao-acompanhantes');
-
         const campoBusca = document.getElementById('busca-internacao');
         const btnLimpar = document.getElementById('limpar-busca-internacao');
-        const BUSCA_STORAGE_KEY = 'internacao_busca';
 
-        if (campoBusca) {
-            const buscaSalva = sessionStorage.getItem(BUSCA_STORAGE_KEY);
-            if (buscaSalva) {
-                campoBusca.value = buscaSalva;
+        function urlComParametro(nome, valor) {
+            const params = new URLSearchParams(window.location.search);
+            params.set(nome, valor);
+            return window.location.pathname + '?' + params.toString();
+        }
+
+        function renderizarPaginacao(container) {
+            const paginaAtual = parseInt(container.dataset.currentPage || '0', 10);
+            const totalPaginas = parseInt(container.dataset.totalPages || '0', 10);
+            const totalItens = parseInt(container.dataset.totalElements || '0', 10);
+            const tamanhoPagina = parseInt(container.dataset.pageSize || '10', 10);
+            const parametroPagina = container.dataset.pageParam;
+            const parametroTamanho = container.dataset.sizeParam;
+
+            if (totalItens === 0) {
+                container.style.display = 'none';
+                return;
             }
 
+            const inicio = paginaAtual * tamanhoPagina + 1;
+            const fim = Math.min((paginaAtual + 1) * tamanhoPagina, totalItens);
+            const inicioBotoes = Math.max(0, paginaAtual - 2);
+            const fimBotoes = Math.min(totalPaginas - 1, inicioBotoes + 4);
+            let botoes = '';
+            for (let pagina = inicioBotoes; pagina <= fimBotoes; pagina++) {
+                botoes += `<li class="${pagina === paginaAtual ? 'active' : ''}"><a href="${urlComParametro(parametroPagina, pagina)}">${pagina + 1}</a></li>`;
+            }
+
+            container.style.display = 'flex';
+            container.innerHTML = `
+                <div class="paginacao-tamanho">
+                    <select class="select-por-pagina form-control-sm">
+                        ${[5, 10, 25, 50, 100].map(tamanho => `<option value="${tamanho}" ${tamanho === tamanhoPagina ? 'selected' : ''}>${tamanho}</option>`).join('')}
+                    </select>
+                    <span>linhas / página</span>
+                </div>
+                <div class="paginacao-info">Exibindo ${inicio} a ${fim} de ${totalItens} linhas</div>
+                <ul class="paginacao-botoes">
+                    <li class="${paginaAtual === 0 ? 'disabled' : ''}"><a href="${urlComParametro(parametroPagina, 0)}">&laquo;</a></li>
+                    <li class="${paginaAtual === 0 ? 'disabled' : ''}"><a href="${urlComParametro(parametroPagina, Math.max(0, paginaAtual - 1))}">&lsaquo;</a></li>
+                    ${botoes}
+                    <li class="${paginaAtual >= totalPaginas - 1 ? 'disabled' : ''}"><a href="${urlComParametro(parametroPagina, Math.min(totalPaginas - 1, paginaAtual + 1))}">&rsaquo;</a></li>
+                    <li class="${paginaAtual >= totalPaginas - 1 ? 'disabled' : ''}"><a href="${urlComParametro(parametroPagina, totalPaginas - 1)}">&raquo;</a></li>
+                </ul>`;
+
+            container.querySelector('.select-por-pagina').addEventListener('change', function () {
+                const params = new URLSearchParams(window.location.search);
+                params.set(parametroTamanho, this.value);
+                params.set(parametroPagina, '0');
+                window.location.search = params.toString();
+            });
+        }
+
+        document.querySelectorAll('#paginacao-pacientes, #paginacao-acompanhantes')
+            .forEach(renderizarPaginacao);
+
+        function configurarOrdenacao(tabelaId, parametroOrdenacao, parametroDirecao, parametroPagina) {
+            const tabela = document.getElementById(tabelaId);
+            if (!tabela) return;
+            const params = new URLSearchParams(window.location.search);
+            const ordenacaoAtual = params.get(parametroOrdenacao) || 'horaEntrada';
+            const direcaoAtual = params.get(parametroDirecao) || 'desc';
+
+            tabela.querySelectorAll('thead .btn-ordenar[data-sort-field]').forEach(btn => {
+                const campo = btn.dataset.sortField;
+                const rotulo = btn.textContent.replace(/\s*[↕▲▼]$/, '');
+                btn.textContent = rotulo + (campo === ordenacaoAtual
+                    ? (direcaoAtual === 'asc' ? ' ▲' : ' ▼')
+                    : ' ↕');
+                btn.addEventListener('click', function () {
+                    const novosParametros = new URLSearchParams(window.location.search);
+                    const mesmaOrdenacao = novosParametros.get(parametroOrdenacao) === campo;
+                    novosParametros.set(parametroOrdenacao, campo);
+                    novosParametros.set(parametroDirecao,
+                        mesmaOrdenacao && novosParametros.get(parametroDirecao) === 'asc' ? 'desc' : 'asc');
+                    novosParametros.set(parametroPagina, '0');
+                    window.location.search = novosParametros.toString();
+                });
+            });
+        }
+
+        configurarOrdenacao('tabela-pacientes', 'pacienteSort', 'pacienteDirection', 'pacientePage');
+        configurarOrdenacao('tabela-acompanhantes', 'acompanhanteSort', 'acompanhanteDirection', 'acompanhantePage');
+
+        if (campoBusca) {
+            let timeoutBusca;
             campoBusca.addEventListener('input', function () {
-                sessionStorage.setItem(BUSCA_STORAGE_KEY, this.value);
-                if (ctrlPacientes) ctrlPacientes.filtrar(this.value);
-                if (ctrlAcompanhantes) ctrlAcompanhantes.filtrar(this.value);
+                clearTimeout(timeoutBusca);
+                timeoutBusca = setTimeout(() => {
+                    const params = new URLSearchParams(window.location.search);
+                    const termo = campoBusca.value.trim();
+                    if (termo) params.set('termo', termo);
+                    else params.delete('termo');
+                    params.set('pacientePage', '0');
+                    params.set('acompanhantePage', '0');
+                    window.location.search = params.toString();
+                }, 400);
             });
         }
 
         if (btnLimpar && campoBusca) {
             btnLimpar.addEventListener('click', function () {
                 campoBusca.value = '';
-                sessionStorage.removeItem(BUSCA_STORAGE_KEY);
-                if (ctrlPacientes) ctrlPacientes.filtrar('');
-                if (ctrlAcompanhantes) ctrlAcompanhantes.filtrar('');
+                const params = new URLSearchParams(window.location.search);
+                params.delete('termo');
+                params.set('pacientePage', '0');
+                params.set('acompanhantePage', '0');
+                window.location.search = params.toString();
             });
         }
+
+        document.addEventListener('submit', function (event) {
+            const form = event.target;
+            if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post') {
+                return;
+            }
+            const action = new URL(form.action, window.location.href);
+            new URLSearchParams(window.location.search).forEach((valor, parametro) => {
+                action.searchParams.set(parametro, valor);
+            });
+            form.action = action.toString();
+        });
     });
 
     function confirmDesativarAcompanhante() {
@@ -1116,6 +1266,6 @@
         });
     });
 </script>
-
+<script th:src="@{/js/captura-foto.js}"></script>
 </body>
 </html>

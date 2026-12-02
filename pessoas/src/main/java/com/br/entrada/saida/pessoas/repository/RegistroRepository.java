@@ -6,6 +6,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -18,8 +20,14 @@ public interface RegistroRepository extends JpaRepository<Registro, UUID> {
 
     boolean existsByPessoaIdAndHoraSaidaIsNull(UUID pessoaId);
 
+    @EntityGraph(attributePaths = {"usuarioEntrada", "usuarioSaida"})
     Optional<Registro> findByPessoaIdAndHoraSaidaIsNull(UUID pessoaId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Registro r WHERE r.id = :id")
+    Optional<Registro> findByIdComBloqueio(@Param("id") UUID id);
+
+    @EntityGraph(attributePaths = {"pessoa", "usuarioEntrada", "usuarioSaida"})
     List<Registro> findByHoraSaidaIsNull();
 
     // Método paginado para buscar o histórico de registros da pessoa ordenado do mais recente para o mais antigo
@@ -30,7 +38,7 @@ public interface RegistroRepository extends JpaRepository<Registro, UUID> {
     // Método para buscar o último registro cadastrado da pessoa (aberto ou fechado)
     Optional<Registro> findFirstByPessoaIdOrderByHoraEntradaDesc(UUID pessoaId);
 
-    @EntityGraph(attributePaths = "pessoa")
+    @EntityGraph(attributePaths = {"pessoa", "usuarioEntrada", "usuarioSaida"})
     @Query("""
         SELECT r FROM Registro r
         WHERE r.pessoa.id IN :pessoaIds

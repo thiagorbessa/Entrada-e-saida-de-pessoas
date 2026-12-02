@@ -10,13 +10,18 @@ import com.br.entrada.saida.pessoas.repository.AcompanhanteRepository;
 import com.br.entrada.saida.pessoas.repository.LogAuditoriaRepository;
 import com.br.entrada.saida.pessoas.repository.PacienteInternadoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,6 +38,7 @@ public class InternacaoService {
     private final AcompanhanteRepository acompanhanteRepository;
     private final AuditoriaService auditoriaService;
     private final LogAuditoriaRepository logAuditoriaRepository;
+    private final FotoCadastroService fotoCadastroService;
 
     // ==========================================
     // CONTROLE DE PERMISSÃO POR UNIDADE
@@ -124,12 +130,28 @@ public class InternacaoService {
     @Transactional(readOnly = true)
     public List<PacienteInternado> listarPacientesPorUsuario(Usuario usuario) {
         if (isAdmin(usuario)) {
-            return pacienteRepository.findAllByOrderByHoraEntradaDesc();
+            return pacienteRepository.findByHoraSaidaIsNullOrderByNomeAsc();
         }
         if (usuario == null || usuario.getUnidades() == null || usuario.getUnidades().isEmpty()) {
             return List.of();
         }
-        return pacienteRepository.findByUnidadeInOrderByHoraEntradaDesc(usuario.getUnidades());
+        return pacienteRepository.findByUnidadeInAndHoraSaidaIsNullOrderByNomeAsc(usuario.getUnidades());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PacienteInternado> listarPacientesPaginado(Usuario usuario, String termo, boolean todos, boolean historico, Pageable pageable) {
+        boolean temTermo = termo != null && !termo.isBlank();
+        if (isAdmin(usuario)) {
+            return temTermo
+                    ? pacienteRepository.buscarPorTermoPaginado(termo.trim(), todos, historico, pageable)
+                    : pacienteRepository.buscarTodosPaginado(todos, historico, pageable);
+        }
+        if (usuario == null || usuario.getUnidades() == null || usuario.getUnidades().isEmpty()) {
+            return Page.empty(pageable);
+        }
+        return temTermo
+                ? pacienteRepository.buscarPorTermoEUnidadesPaginado(termo.trim(), usuario.getUnidades(), todos, historico, pageable)
+                : pacienteRepository.buscarPorUnidadesPaginado(usuario.getUnidades(), todos, historico, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -146,12 +168,28 @@ public class InternacaoService {
     @Transactional(readOnly = true)
     public List<Acompanhante> listarAcompanhantesPorUsuario(Usuario usuario) {
         if (isAdmin(usuario)) {
-            return acompanhanteRepository.findAllByOrderByHoraEntradaDesc();
+            return acompanhanteRepository.findByHoraSaidaIsNullOrderByHoraEntradaDesc();
         }
         if (usuario == null || usuario.getUnidades() == null || usuario.getUnidades().isEmpty()) {
             return List.of();
         }
-        return acompanhanteRepository.findByUnidadeInOrderByHoraEntradaDesc(usuario.getUnidades());
+        return acompanhanteRepository.findByUnidadeInAndHoraSaidaIsNullOrderByHoraEntradaDesc(usuario.getUnidades());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Acompanhante> listarAcompanhantesPaginado(Usuario usuario, String termo, boolean todos, boolean historico, Pageable pageable) {
+        boolean temTermo = termo != null && !termo.isBlank();
+        if (isAdmin(usuario)) {
+            return temTermo
+                    ? acompanhanteRepository.buscarPorTermoPaginado(termo.trim(), todos, historico, pageable)
+                    : acompanhanteRepository.buscarTodosPaginado(todos, historico, pageable);
+        }
+        if (usuario == null || usuario.getUnidades() == null || usuario.getUnidades().isEmpty()) {
+            return Page.empty(pageable);
+        }
+        return temTermo
+                ? acompanhanteRepository.buscarPorTermoEUnidadesPaginado(termo.trim(), usuario.getUnidades(), todos, historico, pageable)
+                : acompanhanteRepository.buscarPorUnidadesPaginado(usuario.getUnidades(), todos, historico, pageable);
     }
 
     private void validarLimitesAcompanhante(PacienteInternado paciente) {
@@ -187,13 +225,19 @@ public class InternacaoService {
     // ==========================================
     @Transactional
     public PacienteInternado registrarEntradaPaciente(PacienteInternadoRecord dto, Usuario operador) {
+        return registrarEntradaPaciente(dto, operador, null);
+    }
+
+    @Transactional
+    public PacienteInternado registrarEntradaPaciente(PacienteInternadoRecord dto, Usuario operador, MultipartFile foto) {
         validarPermissaoUnidade(operador, dto.unidade());
 
         String cpfLimpo = dto.cpf() != null ? dto.cpf().replaceAll("\\D", "") : null;
 
-        Optional<PacienteInternado> existenteOpt = pacienteRepository.findByCpf(cpfLimpo);
+        Optional<PacienteInternado> existenteOpt = pacienteRepository.buscarPorCpfComBloqueio(cpfLimpo);
         if (existenteOpt.isPresent()) {
             PacienteInternado existente = existenteOpt.get();
+            String cpfAnterior = existente.getCpf();
 
             validarPermissaoUnidade(operador, existente.getUnidade());
 
@@ -218,6 +262,7 @@ public class InternacaoService {
             existente.setUsuarioSaida(null);
 
             PacienteInternado salvo = pacienteRepository.save(existente);
+            fotoCadastroService.atualizarFoto(TipoFotoCadastro.PACIENTE, cpfAnterior, cpfLimpo, foto);
 
             auditoriaService.registrar(operador, "ENTRADA", ENTIDADE_PACIENTE, salvo.getId(), salvo.getNome(),
                     "Nova entrada de internação | Unidade: " + salvo.getUnidade()
@@ -240,7 +285,17 @@ public class InternacaoService {
         paciente.setHoraEntrada(LocalDateTime.now());
         paciente.setUsuarioEntrada(operador);
 
-        PacienteInternado salvo = pacienteRepository.save(paciente);
+        PacienteInternado salvo;
+        try {
+            salvo = pacienteRepository.saveAndFlush(paciente);
+        } catch (DataIntegrityViolationException ex) {
+            if (ehDuplicidadeCpf(ex)) {
+                throw new com.br.entrada.saida.pessoas.exception.CpfDuplicadoException(
+                        "Já existe um paciente internado cadastrado com este CPF.");
+            }
+            throw ex;
+        }
+        fotoCadastroService.atualizarFoto(TipoFotoCadastro.PACIENTE, null, cpfLimpo, foto);
 
         auditoriaService.registrar(operador, "ENTRADA", ENTIDADE_PACIENTE, salvo.getId(), salvo.getNome(),
                 "Entrada de internação | Unidade: " + salvo.getUnidade()
@@ -250,9 +305,24 @@ public class InternacaoService {
         return salvo;
     }
 
+    private boolean ehDuplicidadeCpf(DataIntegrityViolationException ex) {
+        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
+            if (causa instanceof SQLException sqlException
+                    && (sqlException.getErrorCode() == 1062 || "23505".equals(sqlException.getSQLState()))) {
+                return true;
+            }
+            String mensagem = causa.getMessage();
+            if (mensagem != null && (mensagem.toLowerCase().contains("duplicate")
+                    || mensagem.toLowerCase().contains("unique constraint"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Transactional
     public PacienteInternado registrarNovaEntradaPaciente(UUID idPaciente, Usuario operador) {
-        PacienteInternado paciente = pacienteRepository.findById(idPaciente)
+        PacienteInternado paciente = pacienteRepository.buscarPorIdComBloqueio(idPaciente)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         validarPermissaoUnidade(operador, paciente.getUnidade());
@@ -281,7 +351,7 @@ public class InternacaoService {
 
     @Transactional
     public PacienteInternado registrarSaidaPaciente(UUID idPaciente, StatusInternacao statusSaida, Usuario operador) {
-        PacienteInternado paciente = pacienteRepository.findById(idPaciente)
+        PacienteInternado paciente = pacienteRepository.buscarPorIdComBloqueio(idPaciente)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         validarPermissaoUnidade(operador, paciente.getUnidade());
@@ -332,13 +402,18 @@ public class InternacaoService {
     // ==========================================
     @Transactional
     public Acompanhante registrarEntradaAcompanhante(AcompanhanteRecord dto, Usuario operador) {
+        return registrarEntradaAcompanhante(dto, operador, null);
+    }
+
+    @Transactional
+    public Acompanhante registrarEntradaAcompanhante(AcompanhanteRecord dto, Usuario operador, MultipartFile foto) {
         if (dto.pacienteId() == null) {
             throw new RegraNegocioException("Dados obrigatórios", "É obrigatório informar o paciente vinculado ao acompanhante.");
         }
 
         validarPermissaoUnidade(operador, dto.unidade());
 
-        PacienteInternado paciente = pacienteRepository.findById(dto.pacienteId())
+        PacienteInternado paciente = pacienteRepository.buscarPorIdComBloqueio(dto.pacienteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
         validarPermissaoUnidade(operador, paciente.getUnidade());
@@ -352,6 +427,7 @@ public class InternacaoService {
         Acompanhante acompanhante = acompanhanteRepository
                 .findFirstByCpfAndPacienteIdOrderByHoraEntradaDesc(cpfLimpo, paciente.getId())
                 .orElseGet(Acompanhante::new);
+        String cpfAnterior = acompanhante.getCpf();
 
         // Verifica se o acompanhante está ativo
         if (acompanhante.getId() != null && Boolean.FALSE.equals(acompanhante.getAtivo())) {
@@ -371,6 +447,7 @@ public class InternacaoService {
         acompanhante.setUsuarioSaida(null);
 
         Acompanhante salvo = acompanhanteRepository.save(acompanhante);
+        fotoCadastroService.atualizarFoto(TipoFotoCadastro.ACOMPANHANTE, cpfAnterior, cpfLimpo, foto);
 
         auditoriaService.registrar(operador, "ENTRADA", ENTIDADE_ACOMPANHANTE, salvo.getId(), salvo.getNome(),
                 "Paciente vinculado: " + paciente.getNome()
@@ -382,7 +459,12 @@ public class InternacaoService {
 
     @Transactional
     public Acompanhante registrarNovaEntradaAcompanhante(UUID idAcompanhante, Usuario operador) {
-        Acompanhante acompanhante = acompanhanteRepository.findById(idAcompanhante)
+        Acompanhante referencia = acompanhanteRepository.findById(idAcompanhante)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
+
+        PacienteInternado paciente = pacienteRepository.buscarPorIdComBloqueio(referencia.getPaciente().getId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
+        Acompanhante acompanhante = acompanhanteRepository.buscarPorIdComBloqueio(idAcompanhante)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
         validarPermissaoUnidade(operador, acompanhante.getUnidade());
@@ -396,7 +478,7 @@ public class InternacaoService {
             throw new RegraNegocioException("Acompanhante desativado", "Acesso bloqueado: Este acompanhante está desativado e não pode registrar entrada.");
         }
 
-        PacienteInternado paciente = acompanhante.getPaciente();
+        paciente = acompanhante.getPaciente();
         validarPermissaoUnidade(operador, paciente.getUnidade());
         validarLimitesAcompanhante(paciente);
 
@@ -424,7 +506,12 @@ public class InternacaoService {
 
     @Transactional
     public Acompanhante registrarSaidaAcompanhante(UUID idAcompanhante, Usuario operador) {
-        Acompanhante acompanhante = acompanhanteRepository.findById(idAcompanhante)
+        Acompanhante referencia = acompanhanteRepository.findById(idAcompanhante)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
+
+        PacienteInternado paciente = pacienteRepository.buscarPorIdComBloqueio(referencia.getPaciente().getId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
+        Acompanhante acompanhante = acompanhanteRepository.buscarPorIdComBloqueio(idAcompanhante)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
         validarPermissaoUnidade(operador, acompanhante.getUnidade());
@@ -478,6 +565,11 @@ public class InternacaoService {
     // ==========================================
     @Transactional
     public PacienteInternado editarPaciente(UUID id, PacienteInternadoRecord dto, Usuario operador) {
+        return editarPaciente(id, dto, operador, null);
+    }
+
+    @Transactional
+    public PacienteInternado editarPaciente(UUID id, PacienteInternadoRecord dto, Usuario operador, MultipartFile foto) {
         PacienteInternado paciente = pacienteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
 
@@ -493,6 +585,7 @@ public class InternacaoService {
             });
         }
 
+        String cpfAnterior = paciente.getCpf();
         int limiteAnterior = paciente.getLimiteTotalEfetivo();
         String autorizacaoAnterior = paciente.getAutorizadoPor();
 
@@ -520,6 +613,7 @@ public class InternacaoService {
         }
 
         PacienteInternado salvo = pacienteRepository.save(paciente);
+        fotoCadastroService.atualizarFoto(TipoFotoCadastro.PACIENTE, cpfAnterior, cpfLimpo, foto);
         auditoriaService.registrar(operador, "EDICAO", ENTIDADE_PACIENTE, salvo.getId(), salvo.getNome(), detalhes.toString());
         return salvo;
     }
@@ -548,7 +642,12 @@ public class InternacaoService {
     // ==========================================
     @Transactional
     public Acompanhante alternarStatusAcompanhante(UUID idAcompanhante, Usuario operador) {
-        Acompanhante acompanhante = acompanhanteRepository.findById(idAcompanhante)
+        Acompanhante referencia = acompanhanteRepository.findById(idAcompanhante)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
+
+        pacienteRepository.buscarPorIdComBloqueio(referencia.getPaciente().getId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Paciente internado não encontrado."));
+        Acompanhante acompanhante = acompanhanteRepository.buscarPorIdComBloqueio(idAcompanhante)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
         validarPermissaoUnidade(operador, acompanhante.getUnidade());
@@ -597,6 +696,11 @@ public class InternacaoService {
     // ==========================================
     @Transactional
     public Acompanhante editarAcompanhante(UUID id, AcompanhanteRecord dto, Usuario operador) {
+        return editarAcompanhante(id, dto, operador, null);
+    }
+
+    @Transactional
+    public Acompanhante editarAcompanhante(UUID id, AcompanhanteRecord dto, Usuario operador, MultipartFile foto) {
         Acompanhante acompanhante = acompanhanteRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Acompanhante não encontrado."));
 
@@ -604,6 +708,7 @@ public class InternacaoService {
         validarPermissaoUnidade(operador, dto.unidade());
 
         String cpfLimpo = dto.cpf() != null ? dto.cpf().replaceAll("\\D", "") : null;
+        String cpfAnterior = acompanhante.getCpf();
 
         PacienteInternado paciente = acompanhante.getPaciente();
         if (dto.pacienteId() != null && (paciente == null || !paciente.getId().equals(dto.pacienteId()))) {
@@ -630,6 +735,7 @@ public class InternacaoService {
         acompanhante.setLeito(dto.leito());
 
         Acompanhante salvo = acompanhanteRepository.save(acompanhante);
+        fotoCadastroService.atualizarFoto(TipoFotoCadastro.ACOMPANHANTE, cpfAnterior, cpfLimpo, foto);
         auditoriaService.registrar(operador, "EDICAO", ENTIDADE_ACOMPANHANTE, salvo.getId(), salvo.getNome(), detalhes);
         return salvo;
     }

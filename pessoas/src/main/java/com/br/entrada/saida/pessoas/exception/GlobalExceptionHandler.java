@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -18,10 +19,12 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.net.URI;
+import java.sql.SQLException;
 
 @Slf4j
 @ControllerAdvice
@@ -192,8 +195,8 @@ public class GlobalExceptionHandler {
                 redirectAttributes, request, response, model);
     }
 
-    @ExceptionHandler(DataAccessResourceFailureException.class)
-    public String handleDatabaseUnavailable(DataAccessResourceFailureException ex,
+    @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class})
+    public String handleDatabaseUnavailable(Exception ex,
                                             RedirectAttributes redirectAttributes,
                                             HttpServletRequest request,
                                             HttpServletResponse response,
@@ -201,6 +204,18 @@ public class GlobalExceptionHandler {
         log.error("Banco de dados indisponível em {}: {}", request.getRequestURI(), ex.getMessage());
         return responderErro(HttpStatus.SERVICE_UNAVAILABLE, "Serviço temporariamente indisponível",
                 "O sistema está temporariamente indisponível. Tente novamente em alguns instantes.",
+                redirectAttributes, request, response, model);
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public String handleConcurrentModification(ObjectOptimisticLockingFailureException ex,
+                                               RedirectAttributes redirectAttributes,
+                                               HttpServletRequest request,
+                                               HttpServletResponse response,
+                                               Model model) {
+        log.warn("Atualização concorrente em {}: {}", request.getRequestURI(), ex.getMessage());
+        return responderErro(HttpStatus.CONFLICT, "Registro alterado por outro operador",
+                "Este registro foi alterado por outro operador. Atualize a página.",
                 redirectAttributes, request, response, model);
     }
 
@@ -221,10 +236,35 @@ public class GlobalExceptionHandler {
                                       HttpServletRequest request,
                                       HttpServletResponse response,
                                       Model model) {
+        if (ehDuplicidadeCpfPaciente(ex, request)) {
+            log.warn("Tentativa concorrente de cadastrar CPF já existente em paciente internado.");
+            return responderErro(HttpStatus.CONFLICT, "CPF já cadastrado",
+                    "Já existe um paciente internado cadastrado com este CPF.",
+                    redirectAttributes, request, response, model);
+        }
         log.error("Violação de integridade no banco de dados em {}", request.getRequestURI(), ex);
         return responderErro(HttpStatus.CONFLICT, "Conflito de dados",
                 "Não foi possível concluir a operação devido a um conflito de dados ou registro vinculado.",
                 redirectAttributes, request, response, model);
+    }
+
+    private boolean ehDuplicidadeCpfPaciente(DataIntegrityViolationException ex, HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        if (uri == null || !uri.startsWith("/internacao/paciente")) {
+            return false;
+        }
+        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
+            if (causa instanceof SQLException sqlException
+                    && (sqlException.getErrorCode() == 1062 || "23505".equals(sqlException.getSQLState()))) {
+                return true;
+            }
+            String mensagem = causa.getMessage();
+            if (mensagem != null && (mensagem.toLowerCase().contains("duplicate")
+                    || mensagem.toLowerCase().contains("unique constraint"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

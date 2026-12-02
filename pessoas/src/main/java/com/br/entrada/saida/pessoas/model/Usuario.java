@@ -44,7 +44,7 @@ public class Usuario {
     @Column(name = "limite_acessos_sem_mfa")
     private Integer limiteAcessosSemMfa = 3;
 
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "usuario_unidades", joinColumns = @JoinColumn(name = "usuario_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "unidade")

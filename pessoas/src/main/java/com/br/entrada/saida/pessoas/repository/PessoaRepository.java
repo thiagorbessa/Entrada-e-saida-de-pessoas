@@ -7,7 +7,9 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import com.br.entrada.saida.pessoas.model.Pessoa;
 import com.br.entrada.saida.pessoas.model.Unidade;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
 
 import java.util.List;
 import java.util.Optional;
@@ -96,4 +98,8 @@ public interface PessoaRepository extends JpaRepository<Pessoa, UUID> {
     @EntityGraph(attributePaths = "usuarioResponsavel")
     @Query("SELECT p FROM Pessoa p WHERE p.id = :id")
     Optional<Pessoa> buscarComUsuarioResponsavel(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Pessoa p WHERE p.id = :id")
+    Optional<Pessoa> buscarPorIdComBloqueio(@Param("id") UUID id);
 }

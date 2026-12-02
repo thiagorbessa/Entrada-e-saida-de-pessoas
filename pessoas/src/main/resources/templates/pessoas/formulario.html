@@ -21,8 +21,11 @@
         <div id="js-erro" class="alert alert-aviso" style="display: none;">
             <strong id="js-erro-msg"></strong>
         </div>
+        <form th:action="@{/pessoas}" th:object="${pessoa}" method="post" enctype="multipart/form-data" id="pessoaForm" class="form-grid">
 
-        <form th:action="@{/pessoas}" th:object="${pessoa}" method="post" id="pessoaForm" class="form-grid">
+            <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-erro full-width">
+                <p th:each="erro : ${#fields.globalErrors()}" th:text="${erro}"></p>
+            </div>
 
             <input type="hidden" th:field="*{id}" />
 
@@ -82,6 +85,8 @@
                 <label for="observacao">Observação:</label>
                 <textarea th:field="*{observacao}" id="observacao" rows="4" class="form-control" placeholder="Informações adicionais..."></textarea>
             </div>
+
+            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoPessoa', ${pessoa.id != null and !#strings.isEmpty(pessoa.id) ? '/fotos/PESSOA/' + pessoa.cpf : ''})}"></div>
 
             <div class="form-actions full-width">
                 <button type="submit" class="btn btn-salvar">Salvar</button>
@@ -163,5 +168,6 @@
         }
     </script>
 </main>
+<script th:src="@{/js/captura-foto.js}"></script>
 </body>
 </html>

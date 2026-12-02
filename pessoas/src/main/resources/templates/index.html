@@ -23,6 +23,9 @@
 			<div th:if="${param.error}" class="alert alert-erro text-center">
 				<strong>Usuário ou senha inválidos.</strong>
 			</div>
+			<div th:if="${param.sessaoExpirada}" class="alert alert-erro text-center">
+				<strong>Sua sessão expirou. Entre novamente para continuar.</strong>
+			</div>
 
 			<form th:action="@{/login}" method="post" id="loginForm" autocomplete="off">
 				<div class="form-group mb-20">
@@ -40,10 +43,9 @@
 		</div>
 
 		<!-- Mensagem de boas-vindas para usuários autenticados -->
-		<div sec:authorize="isAuthenticated()" class="card-welcome"
-			 th:with="userObj=${usuarioLogado != null ? usuarioLogado : @usuarioRepository.findByCpf(#authentication.name).orElse(null)}">
+		<div sec:authorize="isAuthenticated()" class="card-welcome">
 			<h1 class="welcome-title">Seja bem-vindo(a)!</h1>
-			<p class="welcome-text">Olá, <strong th:text="${userObj != null ? userObj.nomeCompleto : #authentication.name}">Usuário</strong>! Você está autenticado no sistema com sucesso.</p>
+			<p class="welcome-text">Olá, <strong th:text="${usuarioLogado != null ? usuarioLogado.nomeCompleto : #authentication.name}">Usuário</strong>! Você está autenticado no sistema com sucesso.</p>
 
 			<div th:if="${sucesso}" class="alert alert-sucesso">
 				<p th:text="${sucesso}"></p>

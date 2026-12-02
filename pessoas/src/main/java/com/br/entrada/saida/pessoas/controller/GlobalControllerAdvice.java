@@ -6,13 +6,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import lombok.RequiredArgsConstructor;
 
 @ControllerAdvice
+@RequiredArgsConstructor
 public class GlobalControllerAdvice {
 
+    private final UsuarioLogadoContexto usuarioLogadoContexto;
+
     @ModelAttribute
-    public void adicionarAvisoMfa(Model model, HttpServletRequest request) {
-        Usuario usuario = UsuarioLogadoContexto.obter(request);
+    public void adicionarAvisoMfa(Model model) {
+        Usuario usuario = usuarioLogadoContexto.obterAtual();
+        model.addAttribute("usuarioLogado", usuario);
         if (usuario != null && !usuario.isMfaAtivo()) {
             int acessos = usuario.getAcessosSemMfa() == null ? 0 : usuario.getAcessosSemMfa();
             int limite = usuario.getLimiteAcessosSemMfa() == null ? 3 : usuario.getLimiteAcessosSemMfa();

@@ -19,11 +19,12 @@ import java.util.UUID;
 public class RegistroController {
 
     private final RegistroService registroService;
+    private final UsuarioLogadoContexto usuarioLogadoContexto;
 
     @PostMapping("/entrada")
     public String registrarEntrada(@RequestParam("pessoaId") UUID pessoaId,
                                    RedirectAttributes redirectAttributes) {
-        Usuario operador = UsuarioLogadoContexto.obterAtual();
+        Usuario operador = usuarioLogadoContexto.obterAtual();
         if (operador == null) {
             throw new RecursoNaoEncontradoException("Operador autenticado não encontrado.");
         }
@@ -37,7 +38,7 @@ public class RegistroController {
     public String registrarSaida(@RequestParam("registroId") UUID registroId,
                                  @RequestParam(value = "pessoaId", required = false) UUID pessoaId,
                                  RedirectAttributes redirectAttributes) {
-        Usuario operador = UsuarioLogadoContexto.obterAtual();
+        Usuario operador = usuarioLogadoContexto.obterAtual();
         if (operador == null) {
             throw new RecursoNaoEncontradoException("Operador autenticado não encontrado.");
         }

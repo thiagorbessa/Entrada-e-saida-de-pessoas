@@ -1,0 +1,20 @@
+<div th:fragment="capturaFoto(widgetId, fotoUrl)" class="form-group full-width">
+    <label>Foto (opcional)</label>
+    <div th:id="${widgetId}" class="captura-foto" data-foto-widget>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <button type="button" class="btn btn-limpar" data-camera-start>Usar webcam</button>
+            <button type="button" class="btn btn-limpar" data-file-select>Selecionar imagem</button>
+            <button type="button" class="btn btn-salvar" data-camera-capture style="display: none;">Capturar foto</button>
+            <button type="button" class="btn btn-limpar" data-camera-cancel style="display: none;">Cancelar câmera</button>
+        </div>
+        <input type="file" name="foto" accept="image/*" data-photo-input style="display: none;" />
+        <video data-camera-video autoplay playsinline style="display: none; max-width: 100%; max-height: 280px; border-radius: 6px;"></video>
+        <img data-photo-preview alt="Pré-visualização da foto"
+             th:src="${#strings.isEmpty(fotoUrl) ? null : fotoUrl}"
+             th:style="${fotoUrl == null or #strings.isEmpty(fotoUrl) ? 'display: none; max-width: 220px; max-height: 220px; object-fit: cover; border-radius: 6px;' : 'max-width: 220px; max-height: 220px; object-fit: cover; border-radius: 6px;'}"
+             onerror="this.style.display='none';" />
+        <canvas data-photo-canvas style="display: none;"></canvas>
+        <small style="display: block; color: #666; margin-top: 6px;">A foto é opcional. Selecione uma imagem de até 20 MB; ela será convertida para JPEG (até 5 MB). A webcam requer permissão do navegador e conexão segura (HTTPS ou localhost).</small>
+        <small data-photo-message role="status" style="display: block; color: #b02a37; margin-top: 5px;"></small>
+    </div>
+</div>
