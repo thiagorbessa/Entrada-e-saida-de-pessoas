@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erro</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<main class="container-principal">
+    <section class="card-formulario">
+        <div class="titulo-secao"><h1 th:text="${titulo}">Erro</h1></div>
+        <div class="alert alert-erro" th:text="${mensagem}">Não foi possível concluir a operação.</div>
+        <a class="btn btn-limpar" href="/">Página inicial</a>
+    </section>
+</main>
+</body>
+</html>

@@ -445,6 +445,10 @@ public class InternacaoService {
         acompanhante.setHoraSaida(null);
         acompanhante.setUsuarioEntrada(operador);
         acompanhante.setUsuarioSaida(null);
+        acompanhante.setUsuarioEntradaCpf(operador.getCpf());
+        acompanhante.setUsuarioEntradaNome(operador.getNomeCompleto());
+        acompanhante.setUsuarioSaidaCpf(null);
+        acompanhante.setUsuarioSaidaNome(null);
 
         Acompanhante salvo = acompanhanteRepository.save(acompanhante);
         fotoCadastroService.atualizarFoto(TipoFotoCadastro.ACOMPANHANTE, cpfAnterior, cpfLimpo, foto);
@@ -493,6 +497,10 @@ public class InternacaoService {
         acompanhante.setHoraSaida(null);
         acompanhante.setUsuarioEntrada(operador);
         acompanhante.setUsuarioSaida(null);
+        acompanhante.setUsuarioEntradaCpf(operador.getCpf());
+        acompanhante.setUsuarioEntradaNome(operador.getNomeCompleto());
+        acompanhante.setUsuarioSaidaCpf(null);
+        acompanhante.setUsuarioSaidaNome(null);
 
         Acompanhante salvo = acompanhanteRepository.save(acompanhante);
 
@@ -528,6 +536,8 @@ public class InternacaoService {
         LocalDateTime agora = LocalDateTime.now();
         acompanhante.setHoraSaida(agora);
         acompanhante.setUsuarioSaida(operador);
+        acompanhante.setUsuarioSaidaCpf(operador.getCpf());
+        acompanhante.setUsuarioSaidaNome(operador.getNomeCompleto());
         Acompanhante salvo = acompanhanteRepository.save(acompanhante);
 
         auditoriaService.registrar(operador, "SAIDA", ENTIDADE_ACOMPANHANTE, salvo.getId(), salvo.getNome(),

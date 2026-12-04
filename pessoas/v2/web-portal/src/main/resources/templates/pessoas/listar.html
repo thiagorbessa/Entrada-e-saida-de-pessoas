@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Pessoas</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+
+<main class="container-principal">
+    <section class="card-tabela">
+        <div class="titulo-secao"><h1>Lista de Pessoas</h1></div>
+        <div th:if="${sucesso}" class="alert alert-sucesso"><span th:text="${sucesso}"></span></div>
+        <div th:if="${erro}" class="alert alert-erro"><span th:text="${erro}"></span></div>
+
+        <form method="get" action="/pessoas" class="busca-container">
+            <div class="busca-wrapper">
+                <input name="termo" class="campo-busca" placeholder="Buscar por nome, CPF ou paciente"
+                       autocomplete="off" maxlength="100" th:value="${termo}">
+                <button type="submit" class="btn btn-consulta">Buscar</button>
+                <a class="btn-novo" href="/pessoas/nova">+ Nova Pessoa</a>
+            </div>
+        </form>
+
+        <div class="tabela-responsiva tabela-pessoas-responsiva">
+            <table>
+                <thead>
+                <tr><th>Foto</th><th>Pessoa</th><th>CPF</th><th>Unidade</th><th>Setor / andar</th><th>Paciente</th><th>Movimento</th><th>Ações</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${pessoas}">
+                    <td data-label="Foto"><img th:src="@{/fotos/PESSOA/{cpf}.jpeg(cpf=${p.cpf})}" alt="Foto" width="48" height="48" style="object-fit: cover; border-radius: 50%;" onerror="this.style.display='none'"></td>
+                    <td data-label="Pessoa" th:text="${p.nome}"></td>
+                    <td data-label="CPF" class="td-nowrap" th:text="${p.cpf}"></td>
+                    <td data-label="Unidade" th:text="${p.unidade}"></td>
+                    <td data-label="Setor / andar" th:text="|${p.setor} / ${p.andar}|"></td>
+                    <td data-label="Paciente" th:text="${p.paciente}"></td>
+                    <td data-label="Movimento">
+                        <span th:if="${p.movimentoId == null}">Sem entrada aberta</span>
+                        <span th:if="${p.movimentoId != null}" th:text="|Entrada: ${p.horaEntrada}|"></span>
+                    </td>
+                    <td data-label="Ações">
+                        <div class="form-linha">
+                            <a class="link-acao" th:href="@{/pessoas/{id}/editar(id=${p.id})}">Editar</a>
+                            <a class="link-acao" th:href="@{/pessoas/{id}/historico(id=${p.id})}">Histórico</a>
+                            <form th:if="${p.movimentoId == null}" method="post" th:action="@{/pessoas/{id}/entrada(id=${p.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn-acao btn-entrada" type="submit">Registrar entrada</button>
+                            </form>
+                            <form th:if="${p.movimentoId != null}" method="post" th:action="@{/pessoas/registros/{id}/saida(id=${p.movimentoId})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn-acao btn-saida" type="submit">Registrar saída</button>
+                            </form>
+                            <form th:if="${usuarioLogado.profile == 'ROLE_GERAL' or usuarioLogado.profile == 'ROLE_SISTEMA'}"
+                                  method="post" th:action="@{/pessoas/{id}/excluir(id=${p.id})}" onsubmit="return confirm('Excluir este cadastro?')">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn-acao btn-remover" type="submit">Excluir</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="linha-vazia" th:if="${#lists.isEmpty(pessoas)}"><td colspan="8">Nenhuma pessoa encontrada.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -208,6 +208,9 @@ header nav ul li a:hover,
 	align-items: center;
 }
 
+.busca-wrapper-internacao { max-width: 900px; }
+.btn-cadastrar-paciente { flex-shrink: 0; white-space: nowrap; }
+
 .busca-container-usuarios {
 	display: flex;
 	justify-content: space-between;
@@ -968,6 +971,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 	.busca-container-usuarios { flex-direction: column; align-items: stretch; }
 	.busca-container-usuarios .campo-busca { max-width: 100%; }
 	.btn-novo { width: 100%; text-align: center; }
+	.btn-cadastrar-paciente { width: 100%; white-space: normal; }
 	.btn-busca-limpar { width: 100%; }
 }
 

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internação</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+
+<main class="container-principal">
+    <section class="card-tabela">
+        <div class="titulo-secao"><h1>Internação</h1></div>
+        <div th:if="${sucesso}" class="alert alert-sucesso"><span th:text="${sucesso}"></span></div>
+        <div th:if="${erro}" class="alert alert-erro"><span th:text="${erro}"></span></div>
+
+        <form method="get" action="/internacao" class="busca-container">
+            <div class="busca-wrapper">
+                <input name="termo" class="campo-busca" placeholder="Buscar paciente ou acompanhante"
+                       maxlength="100" th:value="${termo}">
+                <button type="submit" class="btn btn-consulta">Buscar</button>
+            </div>
+        </form>
+
+        <section class="card-formulario mb-25">
+            <div class="titulo-secao">
+                <h2 th:text="${pacienteEdit == null ? 'Cadastrar paciente internado' : 'Editar paciente'}">Cadastrar paciente internado</h2>
+            </div>
+            <form method="post" action="/internacao/paciente/salvar" enctype="multipart/form-data" class="form-grid">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <input type="hidden" name="id" th:if="${pacienteEdit != null}" th:value="${pacienteEdit.id}">
+                <div class="form-group">
+                    <label for="pacienteNome">Nome:</label>
+                    <input id="pacienteNome" name="nome" required class="form-control" th:value="${pacienteEdit != null ? pacienteEdit.nome : ''}">
+                </div>
+                <div class="form-group">
+                    <label for="pacienteCpf">CPF:</label>
+                    <input id="pacienteCpf" name="cpf" required maxlength="14" class="form-control" th:value="${pacienteEdit != null ? pacienteEdit.cpf : ''}">
+                </div>
+                <div class="form-group">
+                    <label for="pacienteTelefone">Telefone:</label>
+                    <input id="pacienteTelefone" name="telefone" class="form-control" th:value="${pacienteEdit != null ? pacienteEdit.telefone : ''}">
+                </div>
+                <div class="form-group">
+                    <label for="pacienteUnidade">Unidade:</label>
+                    <select id="pacienteUnidade" name="unidade" required class="form-control">
+                        <option value="">Selecione</option>
+                        <option th:each="u : ${unidades}" th:value="${u}" th:text="${u}"
+                                th:selected="${pacienteEdit != null and u == pacienteEdit.unidade}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="pacienteAndar">Andar:</label>
+                    <input id="pacienteAndar" name="andar" required class="form-control" th:value="${pacienteEdit != null ? pacienteEdit.andar : ''}">
+                </div>
+                <div class="form-group">
+                    <label for="pacienteLeito">Leito:</label>
+                    <input id="pacienteLeito" name="leito" required class="form-control" th:value="${pacienteEdit != null ? pacienteEdit.leito : ''}">
+                </div>
+                <div class="form-group full-width">
+                    <label for="pacienteObservacao">Observação:</label>
+                    <textarea id="pacienteObservacao" name="observacao" class="form-control"
+                              th:text="${pacienteEdit != null ? pacienteEdit.observacao : ''}"></textarea>
+                </div>
+                <div class="form-group full-width" th:if="${usuarioLogado.profile == 'ROLE_GERAL' or usuarioLogado.profile == 'ROLE_SISTEMA'}">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="limiteSimultaneos">Limite simultâneo (0 = ilimitado):</label>
+                            <input id="limiteSimultaneos" type="number" name="limiteSimultaneos" min="0" class="form-control"
+                                   th:value="${pacienteEdit != null ? pacienteEdit.limiteSimultaneosAcompanhantes : 1}">
+                        </div>
+                        <div class="form-group">
+                            <label for="limiteTotal">Limite total ativo (0 = ilimitado):</label>
+                            <input id="limiteTotal" type="number" name="limiteTotal" min="0" class="form-control"
+                                   th:value="${pacienteEdit != null ? pacienteEdit.limiteTotalAcompanhantes : 5}">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="autorizadoPor">Autorizado por:</label>
+                            <input id="autorizadoPor" name="autorizadoPor" class="form-control" th:value="${pacienteEdit != null ? pacienteEdit.autorizadoPor : ''}">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group full-width">
+                    <label for="fotoPaciente">Foto (opcional):</label>
+                    <input id="fotoPaciente" type="file" name="foto" accept="image/*" class="form-control">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-salvar">Salvar paciente</button>
+                    <a class="btn btn-limpar" href="/internacao">Limpar</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="card-formulario mb-25">
+            <div class="titulo-secao">
+                <h2 th:text="${acompanhanteEdit == null ? 'Cadastrar acompanhante' : 'Editar acompanhante'}">Cadastrar acompanhante</h2>
+            </div>
+            <form method="post" action="/internacao/acompanhante/salvar" enctype="multipart/form-data" class="form-grid">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <input type="hidden" name="id" th:if="${acompanhanteEdit != null}" th:value="${acompanhanteEdit.id}">
+                <div class="form-group">
+                    <label for="acompanhanteNome">Nome:</label>
+                    <input id="acompanhanteNome" name="nome" required class="form-control" th:value="${acompanhanteEdit != null ? acompanhanteEdit.nome : ''}">
+                </div>
+                <div class="form-group">
+                    <label for="acompanhanteCpf">CPF:</label>
+                    <input id="acompanhanteCpf" name="cpf" required maxlength="14" class="form-control" th:value="${acompanhanteEdit != null ? acompanhanteEdit.cpf : ''}">
+                </div>
+                <div class="form-group">
+                    <label for="acompanhanteTelefone">Telefone:</label>
+                    <input id="acompanhanteTelefone" name="telefone" class="form-control" th:value="${acompanhanteEdit != null ? acompanhanteEdit.telefone : ''}">
+                </div>
+                <div class="form-group">
+                    <label for="acompanhantePaciente">Paciente internado:</label>
+                    <select id="acompanhantePaciente" name="pacienteId" required class="form-control">
+                        <option value="">Selecione</option>
+                        <option th:each="p : ${pacientesAtivos}" th:value="${p.id}"
+                                th:text="|${p.nome} — ${p.unidade}, leito ${p.leito}|"
+                                th:selected="${acompanhanteEdit != null and p.id == acompanhanteEdit.pacienteId}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="acompanhanteUnidade">Unidade:</label>
+                    <select id="acompanhanteUnidade" name="unidade" required class="form-control">
+                        <option value="">Selecione</option>
+                        <option th:each="u : ${unidades}" th:value="${u}" th:text="${u}"
+                                th:selected="${acompanhanteEdit != null and u == acompanhanteEdit.unidade}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="acompanhanteAndar">Andar:</label>
+                    <input id="acompanhanteAndar" name="andar" required class="form-control" th:value="${acompanhanteEdit != null ? acompanhanteEdit.andar : ''}">
+                </div>
+                <div class="form-group">
+                    <label for="acompanhanteLeito">Leito:</label>
+                    <input id="acompanhanteLeito" name="leito" required class="form-control" th:value="${acompanhanteEdit != null ? acompanhanteEdit.leito : ''}">
+                </div>
+                <div class="form-group full-width">
+                    <label for="fotoAcompanhante">Foto (opcional):</label>
+                    <input id="fotoAcompanhante" type="file" name="foto" accept="image/*" class="form-control">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-salvar">Salvar acompanhante</button>
+                    <a class="btn btn-limpar" href="/internacao">Limpar</a>
+                </div>
+            </form>
+        </section>
+
+        <h2 class="titulo-secao">Pacientes e histórico de internações</h2>
+        <div class="tabela-responsiva tabela-pessoas-responsiva mb-25">
+            <table>
+                <thead><tr><th>Paciente</th><th>CPF</th><th>Unidade</th><th>Local</th><th>Estado</th><th>Limites</th><th>Ações</th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${pacientes}">
+                    <td data-label="Paciente"><img th:src="@{/fotos/PACIENTE/{cpf}.jpeg(cpf=${p.cpf})}" alt="" width="40" height="40" style="object-fit: cover; border-radius: 50%;" onerror="this.style.display='none'"> <span th:text="${p.nome}"></span></td>
+                    <td data-label="CPF" class="td-nowrap" th:text="${p.cpf}"></td>
+                    <td data-label="Unidade" th:text="${p.unidade}"></td>
+                    <td data-label="Local" th:text="|${p.andar} / ${p.leito}|"></td>
+                    <td data-label="Estado" th:text="${p.horaSaida == null ? 'Internado' : p.status}"></td>
+                    <td data-label="Limites" th:text="|${p.limiteSimultaneosAcompanhantes} simultâneos; ${p.limiteTotalAcompanhantes} ativos|"></td>
+                    <td data-label="Ações">
+                        <div class="form-linha">
+                            <a class="link-acao" th:href="@{/internacao/paciente/{id}/editar(id=${p.id})}">Editar</a>
+                            <form th:if="${p.horaSaida == null}" method="post" th:action="@{/internacao/paciente/{id}/saida(id=${p.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn-acao btn-entrada" name="status" value="ALTA" type="submit">Dar alta</button>
+                            </form>
+                            <form th:if="${p.horaSaida == null}" method="post" th:action="@{/internacao/paciente/{id}/saida(id=${p.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn-acao btn-remover" name="status" value="OBITO" type="submit">Registrar óbito</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="linha-vazia" th:if="${#lists.isEmpty(pacientes)}"><td colspan="7">Nenhum paciente encontrado.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="titulo-secao">Acompanhantes</h2>
+        <div class="tabela-responsiva tabela-pessoas-responsiva">
+            <table>
+                <thead><tr><th>Acompanhante</th><th>CPF</th><th>Paciente</th><th>Unidade / local</th><th>Status</th><th>Presença</th><th>Ações</th></tr></thead>
+                <tbody>
+                <tr th:each="a : ${acompanhantes}">
+                    <td data-label="Acompanhante"><img th:src="@{/fotos/ACOMPANHANTE/{cpf}.jpeg(cpf=${a.cpf})}" alt="" width="40" height="40" style="object-fit: cover; border-radius: 50%;" onerror="this.style.display='none'"><span th:text="${a.nome}"></span></td>
+                    <td data-label="CPF" class="td-nowrap" th:text="${a.cpf}"></td>
+                    <td data-label="Paciente" th:text="${a.pacienteNome}"></td>
+                    <td data-label="Unidade / local" th:text="|${a.unidade} / ${a.andar} / ${a.leito}|"></td>
+                    <td data-label="Status" th:text="${a.ativo ? 'Ativo' : 'Inativo'}"></td>
+                    <td data-label="Presença" th:text="${a.horaEntrada != null and a.horaSaida == null ? 'Presente' : 'Ausente'}"></td>
+                    <td data-label="Ações">
+                        <div class="form-linha">
+                            <a class="link-acao" th:href="@{/internacao/acompanhante/{id}/editar(id=${a.id})}">Editar</a>
+                            <form th:if="${a.ativo and (a.horaEntrada == null or a.horaSaida != null)}" method="post" th:action="@{/internacao/acompanhante/{id}/entrada(id=${a.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn-acao btn-entrada" type="submit">Entrada</button>
+                            </form>
+                            <form th:if="${a.horaEntrada != null and a.horaSaida == null}" method="post" th:action="@{/internacao/acompanhante/{id}/saida(id=${a.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn-acao btn-saida" type="submit">Saída</button>
+                            </form>
+                            <form th:if="${usuarioLogado.profile == 'ROLE_GERAL' or usuarioLogado.profile == 'ROLE_SISTEMA'}"
+                                  method="post" th:action="@{/internacao/acompanhante/{id}/status(id=${a.id})}">
+                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                <button class="btn-acao" name="ativo" th:value="${!a.ativo}"
+                                        th:classappend="${a.ativo ? ' btn-remover' : ' btn-entrada'}"
+                                        th:text="${a.ativo ? 'Inativar' : 'Ativar'}"></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr class="linha-vazia" th:if="${#lists.isEmpty(acompanhantes)}"><td colspan="7">Nenhum acompanhante cadastrado.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

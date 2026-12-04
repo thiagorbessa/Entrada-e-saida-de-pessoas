@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cadastrar Acompanhante</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}" />
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: app-header}"></div>
+
+<main class="container-principal">
+    <div class="card-formulario">
+        <div class="titulo-secao">
+            <h1>Cadastrar Acompanhante</h1>
+        </div>
+
+        <form th:action="@{/internacao/acompanhante}" method="post" enctype="multipart/form-data"
+              class="form-grid form-limpar-cpf">
+            <div class="form-group full-width">
+                <label for="selectPacienteAcomp">Paciente Internado Vinculado <span class="obrigatorio">*</span></label>
+                <input type="text" id="filtroNovoAcomp" class="form-control"
+                       placeholder="Digite o nome ou CPF para filtrar a lista abaixo..."
+                       style="margin-bottom: 8px;" autocomplete="off" />
+                <select name="pacienteId" id="selectPacienteAcomp" class="form-control" required size="5"
+                        onchange="preencherLocalPaciente(this)">
+                    <option value="" disabled selected>Selecione o paciente internado...</option>
+                    <option th:each="pac : ${pacientesAtivos}"
+                            th:value="${pac.id}"
+                            th:data-unidade="${pac.unidade}"
+                            th:data-andar="${pac.andar}"
+                            th:data-leito="${pac.leito}"
+                            th:text="${pac.nome + ' (CPF: ' + pac.cpf + ' - Leito ' + pac.leito + ')'}"></option>
+                </select>
+            </div>
+
+            <div class="form-group full-width">
+                <label>Nome Completo do Acompanhante <span class="obrigatorio">*</span></label>
+                <input type="text" name="nome" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+                <label>CPF (11 dígitos) <span class="obrigatorio">*</span></label>
+                <input type="text" name="cpf" class="form-control campo-cpf" maxlength="14" required />
+            </div>
+
+            <div class="form-group">
+                <label>Telefone</label>
+                <input type="text" name="telefone" class="form-control" />
+            </div>
+
+            <div class="form-group">
+                <label>Unidade <span class="obrigatorio">*</span></label>
+                <select name="unidade" id="novoAcompUnidade" class="form-control" required tabindex="-1"
+                        style="pointer-events: none; background-color: #e9ecef; color: #495057;">
+                    <option value="">Preenchido pelo paciente...</option>
+                    <option th:each="u : ${unidades}" th:value="${u}" th:text="${u}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Andar <span class="obrigatorio">*</span></label>
+                <input type="text" name="andar" id="novoAcompAndar" class="form-control" readonly required
+                       style="background-color: #e9ecef; color: #495057; cursor: not-allowed;" />
+            </div>
+
+            <div class="form-group">
+                <label>Leito <span class="obrigatorio">*</span></label>
+                <input type="text" name="leito" id="novoAcompLeito" class="form-control" readonly required
+                       style="background-color: #e9ecef; color: #495057; cursor: not-allowed;" />
+            </div>
+
+            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoNovoAcompanhante', '')}"></div>
+
+            <div class="form-actions full-width">
+                <a th:href="@{/internacao}" class="btn btn-limpar">Cancelar</a>
+                <button type="submit" class="btn btn-salvar">Salvar Acompanhante</button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script>
+    const filtroNovoAcomp = document.getElementById('filtroNovoAcomp');
+    const selectPacienteAcomp = document.getElementById('selectPacienteAcomp');
+
+    filtroNovoAcomp.addEventListener('input', function () {
+        const filtro = this.value.toUpperCase().trim();
+        Array.from(selectPacienteAcomp.options).forEach(opcao => {
+            if (opcao.value) opcao.hidden = !opcao.textContent.toUpperCase().includes(filtro);
+        });
+    });
+
+    function preencherLocalPaciente(selectEl) {
+        const opcao = selectEl.options[selectEl.selectedIndex];
+        if (!opcao || !opcao.value) return;
+        document.getElementById('novoAcompUnidade').value = opcao.dataset.unidade || '';
+        document.getElementById('novoAcompAndar').value = opcao.dataset.andar || '';
+        document.getElementById('novoAcompLeito').value = opcao.dataset.leito || '';
+    }
+
+    document.querySelectorAll('.form-limpar-cpf').forEach(form => {
+        form.addEventListener('submit', function () {
+            const cpfInput = this.querySelector('.campo-cpf');
+            if (cpfInput) cpfInput.value = cpfInput.value.replace(/\D/g, '');
+        });
+    });
+</script>
+<script th:src="@{/js/captura-foto.js}"></script>
+</body>
+</html>

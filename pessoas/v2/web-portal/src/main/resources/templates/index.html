@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrada e saída de pessoas</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+
+<main class="container-principal">
+    <div th:if="${sucesso}" class="alert alert-sucesso text-center">
+        <strong th:text="${sucesso}"></strong>
+    </div>
+    <div th:if="${erro}" class="alert alert-erro text-center">
+        <strong th:text="${erro}"></strong>
+    </div>
+
+    <section th:if="${usuarioLogado == null}" class="card-login">
+        <div class="titulo-secao text-center">
+            <h1>Acesso ao Sistema</h1>
+        </div>
+        <div th:if="${param.sessaoExpirada}" class="alert alert-erro text-center">
+            <strong>Sua sessão expirou. Entre novamente para continuar.</strong>
+        </div>
+        <h2 class="text-center">Acessar o sistema</h2>
+        <form method="post" action="/login" id="loginForm" autocomplete="off">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <div class="form-group mb-20">
+                <label for="cpfLogin">CPF (Login):</label>
+                <input id="cpfLogin" name="cpf" inputmode="numeric" maxlength="14" autocomplete="username" required class="form-control">
+            </div>
+            <div class="form-group mb-20">
+                <label for="senhaLogin">Senha:</label>
+                <input id="senhaLogin" type="password" name="senha" autocomplete="current-password" required class="form-control">
+            </div>
+            <div class="form-group mb-20">
+                <label for="codigoMfa">Código MFA (se ativado):</label>
+                <input id="codigoMfa" name="codigoMfa" inputmode="numeric" maxlength="6" autocomplete="one-time-code" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-salvar btn-block">Entrar</button>
+        </form>
+        <p class="text-center" th:if="${bootstrapNecessario}">
+            <a class="btn-novo" href="/setup">Configuração inicial do administrador</a>
+        </p>
+    </section>
+
+    <section th:if="${usuarioLogado != null}" class="card-welcome">
+        <h1 class="welcome-title">Seja bem-vindo(a)!</h1>
+        <p class="welcome-text">Olá, <strong th:text="${usuarioLogado.name}">Usuário</strong>! Você está autenticado no sistema.</p>
+        <div class="welcome-actions">
+            <a href="/pessoas" class="btn btn-salvar text-decoration-none">Fluxo de Entrada e Saída</a>
+            <a href="/internacao" class="btn btn-consulta text-decoration-none">Internação</a>
+            <a th:if="${usuarioLogado.profile == 'ROLE_GERAL' or usuarioLogado.profile == 'ROLE_SISTEMA'}"
+               href="/usuarios" class="btn btn-limpar text-decoration-none">Usuários</a>
+            <a th:if="${usuarioLogado.profile == 'ROLE_GERAL' or usuarioLogado.profile == 'ROLE_SISTEMA'}"
+               href="/auditoria" class="btn btn-limpar text-decoration-none">Auditoria</a>
+            <a href="/2fa" class="btn btn-consulta text-decoration-none">Autenticação 2FA</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

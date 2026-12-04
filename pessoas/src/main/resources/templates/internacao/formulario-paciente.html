@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cadastrar Paciente Internado</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}" />
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: app-header}"></div>
+
+<main class="container-principal">
+    <div class="card-formulario">
+        <div class="titulo-secao">
+            <h1>Cadastrar Paciente Internado</h1>
+        </div>
+
+        <form th:action="@{/internacao/paciente}" method="post" enctype="multipart/form-data"
+              class="form-grid form-limpar-cpf">
+            <div class="form-group full-width">
+                <label>Nome Completo <span class="obrigatorio">*</span></label>
+                <input type="text" name="nome" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+                <label>CPF (11 dígitos) <span class="obrigatorio">*</span></label>
+                <input type="text" name="cpf" class="form-control campo-cpf" maxlength="14" required />
+            </div>
+
+            <div class="form-group">
+                <label>Telefone</label>
+                <input type="text" name="telefone" class="form-control" />
+            </div>
+
+            <div class="form-group">
+                <label>Unidade <span class="obrigatorio">*</span></label>
+                <select name="unidade" class="form-control" required>
+                    <option value="">Selecione a unidade...</option>
+                    <option th:each="u : ${unidades}" th:value="${u}" th:text="${u}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Andar <span class="obrigatorio">*</span></label>
+                <input type="text" name="andar" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+                <label>Leito <span class="obrigatorio">*</span></label>
+                <input type="text" name="leito" class="form-control" required />
+            </div>
+
+            <div class="form-group full-width">
+                <label>Observação</label>
+                <input type="text" name="observacao" class="form-control" />
+            </div>
+
+            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoNovoPaciente', '')}"></div>
+
+            <div sec:authorize="hasAnyRole('SISTEMA', 'GERAL')" class="form-group full-width"
+                 style="background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px solid #dee2e6; margin-top: 6px;">
+                <div class="form-group mb-15">
+                    <label for="limiteSimultaneosPaciente">Quantos acompanhantes podem estar presentes ao mesmo tempo?</label>
+                    <input type="text" id="limiteSimultaneosPaciente" name="limiteSimultaneosAcompanhantes"
+                           inputmode="numeric" pattern="[0-9]*" value="1"
+                           placeholder="Ex: 1 (digite 00 para ilimitado)" class="form-control" />
+                    <small style="color: #666; font-size: 0.8rem;">Padrão: 1. Digite <strong>00</strong> (ou 0) para ilimitado.</small>
+                </div>
+
+                <div class="form-group mb-15">
+                    <label for="limiteTotalPaciente">Quantos acompanhantes no total podem ser cadastrados para este paciente?</label>
+                    <input type="text" id="limiteTotalPaciente" name="limiteTotalAcompanhantes"
+                           inputmode="numeric" pattern="[0-9]*" value="5"
+                           placeholder="Ex: 5 (digite 00 para ilimitado)" class="form-control" />
+                    <small style="color: #666; font-size: 0.8rem;">Padrão: 5. Digite <strong>00</strong> (ou 0) para ilimitado.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="autorizadoPorPaciente">Autorizado por (Nome e Cargo):</label>
+                    <input type="text" id="autorizadoPorPaciente" name="autorizadoPor"
+                           placeholder="Ex: Dr. Carlos Silva - Diretor Médico" class="form-control" />
+                </div>
+            </div>
+
+            <div class="form-actions full-width">
+                <a th:href="@{/internacao}" class="btn btn-limpar">Cancelar</a>
+                <button type="submit" class="btn btn-salvar">Salvar Paciente</button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script>
+    document.querySelectorAll('.form-limpar-cpf').forEach(form => {
+        form.addEventListener('submit', function () {
+            const cpfInput = this.querySelector('.campo-cpf');
+            if (cpfInput) cpfInput.value = cpfInput.value.replace(/\D/g, '');
+        });
+    });
+</script>
+<script th:src="@{/js/captura-foto.js}"></script>
+</body>
+</html>

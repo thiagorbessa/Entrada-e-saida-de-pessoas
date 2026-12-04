@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autenticação em Duas Etapas (2FA)</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+
+<main class="container-principal">
+    <section class="card-formulario">
+        <div class="titulo-secao"><h1>Verificação em Duas Etapas</h1></div>
+        <div th:if="${sucesso}" class="alert alert-sucesso" th:text="${sucesso}"></div>
+        <div th:if="${erro}" class="alert alert-erro" th:text="${erro}"></div>
+
+        <section th:if="${mfaSecret != null}">
+            <p>Adicione esta chave no seu aplicativo autenticador e confirme com o código atual. Guarde-a com segurança.</p>
+            <div class="alert alert-aviso text-center"><code th:text="${mfaSecret}"></code></div>
+            <form method="post" action="/2fa/confirmar" class="form-grid">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <div class="form-group full-width">
+                    <label for="codigoConfirmacao">Código de seis dígitos:</label>
+                    <input id="codigoConfirmacao" name="codigo" inputmode="numeric" pattern="[0-9]{6}" required class="form-control">
+                </div>
+                <div class="form-actions"><button type="submit" class="btn btn-salvar">Confirmar ativação</button></div>
+            </form>
+        </section>
+
+        <section th:if="${!mfaAtivo and mfaSecret == null}">
+            <p>Proteja sua conta usando um aplicativo autenticador (TOTP).</p>
+            <form method="post" action="/2fa/setup">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <button type="submit" class="btn btn-salvar">Gerar chave MFA</button>
+            </form>
+        </section>
+
+        <section th:if="${mfaAtivo}">
+            <div class="alert alert-sucesso"><strong>Status: Ativo.</strong> Ao entrar, informe também o código do aplicativo autenticador.</div>
+            <form method="post" action="/2fa/desativar" class="form-grid">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <div class="form-group full-width">
+                    <label for="codigoDesativar">Código atual:</label>
+                    <input id="codigoDesativar" name="codigo" inputmode="numeric" pattern="[0-9]{6}" required class="form-control">
+                </div>
+                <div class="form-actions"><button class="btn btn-perigo" type="submit">Desativar MFA</button></div>
+            </form>
+        </section>
+    </section>
+</main>
+</body>
+</html>

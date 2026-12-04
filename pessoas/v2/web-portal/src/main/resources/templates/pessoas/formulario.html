@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Pessoas</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+
+<main class="container-principal">
+    <section class="card-formulario">
+        <div class="titulo-secao">
+            <h1 th:text="${pessoa == null ? 'Cadastro de Pessoas' : 'Edição de Pessoa'}">Cadastro de Pessoas</h1>
+        </div>
+        <div th:if="${erro}" class="alert alert-erro" th:text="${erro}"></div>
+        <form method="post" action="/pessoas/salvar" enctype="multipart/form-data" class="form-grid">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <input type="hidden" name="id" th:if="${pessoa != null}" th:value="${pessoa.id}">
+            <div class="form-group">
+                <label for="cpf">CPF:</label>
+                <input id="cpf" name="cpf" required maxlength="14" class="form-control" th:value="${pessoa != null ? pessoa.cpf : ''}">
+            </div>
+            <div class="form-group">
+                <label for="identidade">Identidade:</label>
+                <input id="identidade" name="identidade" maxlength="20" class="form-control" th:value="${pessoa != null ? pessoa.identidade : ''}">
+            </div>
+            <div class="form-group full-width">
+                <label for="nome">Nome completo:</label>
+                <input id="nome" name="nome" required maxlength="150" class="form-control" th:value="${pessoa != null ? pessoa.nome : ''}">
+            </div>
+            <div class="form-group">
+                <label for="telefone">Telefone:</label>
+                <input id="telefone" name="telefone" maxlength="30" class="form-control" th:value="${pessoa != null ? pessoa.telefone : ''}">
+            </div>
+            <div class="form-group">
+                <label for="unidade">Unidade:</label>
+                <select id="unidade" name="unidade" required class="form-control">
+                    <option value="">Selecione a unidade</option>
+                    <option th:each="u : ${unidades}" th:value="${u}" th:text="${u}"
+                            th:selected="${pessoa != null and u == pessoa.unidade}"></option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="setor">Setor:</label>
+                <input id="setor" name="setor" required class="form-control" th:value="${pessoa != null ? pessoa.setor : ''}">
+            </div>
+            <div class="form-group">
+                <label for="andar">Andar:</label>
+                <input id="andar" name="andar" required class="form-control" th:value="${pessoa != null ? pessoa.andar : ''}">
+            </div>
+            <div class="form-group full-width">
+                <label for="paciente">Paciente:</label>
+                <input id="paciente" name="paciente" required class="form-control" th:value="${pessoa != null ? pessoa.paciente : ''}">
+            </div>
+            <div class="form-group full-width">
+                <label for="observacao">Observação:</label>
+                <textarea id="observacao" name="observacao" maxlength="2000" class="form-control"
+                          th:text="${pessoa != null ? pessoa.observacao : ''}"></textarea>
+            </div>
+            <div class="form-group full-width">
+                <label for="foto">Foto (opcional):</label>
+                <input id="foto" type="file" name="foto" accept="image/*" class="form-control">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-salvar">Salvar</button>
+                <a class="btn btn-limpar" href="/pessoas">Cancelar</a>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

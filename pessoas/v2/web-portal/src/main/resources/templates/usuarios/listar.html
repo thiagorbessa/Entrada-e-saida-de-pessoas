@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Usuários</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+
+<main class="container-principal">
+    <section class="card-tabela">
+        <div class="titulo-secao"><h1>Gestão de Usuários do Sistema</h1></div>
+        <div th:if="${sucesso}" class="alert alert-sucesso" th:text="${sucesso}"></div>
+        <div th:if="${erro}" class="alert alert-erro" th:text="${erro}"></div>
+
+        <section class="card-formulario mb-25">
+            <div class="titulo-secao"><h2>Criar usuário</h2></div>
+            <form method="post" action="/usuarios/salvar" class="form-grid">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <div class="form-group full-width">
+                    <label for="nomeCompleto">Nome completo:</label>
+                    <input id="nomeCompleto" name="nomeCompleto" required maxlength="120" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="cpfUsuario">CPF:</label>
+                    <input id="cpfUsuario" name="cpf" required maxlength="14" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="senhaUsuario">Senha (mínimo 12 caracteres):</label>
+                    <input id="senhaUsuario" type="password" name="senha" required minlength="12" autocomplete="new-password" class="form-control">
+                </div>
+                <div class="form-group full-width">
+                    <label for="perfil">Perfil:</label>
+                    <select id="perfil" name="perfil" required class="form-control">
+                        <option value="ROLE_USER">Operador</option>
+                        <option value="ROLE_GERAL">Administrador geral</option>
+                        <option value="ROLE_SISTEMA">Administrador do sistema</option>
+                    </select>
+                </div>
+                <fieldset class="form-group full-width">
+                    <legend>Unidades autorizadas</legend>
+                    <div class="toggle-container">
+                        <label class="toggle-label" th:each="u : ${unidades}">
+                            <input type="checkbox" name="unidades" th:value="${u}">
+                            <span th:text="${u}"></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-salvar">Criar usuário</button>
+                </div>
+            </form>
+        </section>
+
+        <h2 class="titulo-secao">Contas cadastradas</h2>
+        <div class="tabela-responsiva tabela-usuarios-responsiva">
+            <table>
+                <thead><tr><th>Nome completo</th><th>CPF (Login)</th><th>Perfil de acesso</th><th>Unidades permitidas</th><th>MFA</th></tr></thead>
+                <tbody>
+                <tr th:each="u : ${usuarios}">
+                    <td class="td-nome" data-label="Nome completo" th:text="${u.nomeCompleto}"></td>
+                    <td data-label="CPF (Login)" th:text="${u.cpf}"></td>
+                    <td data-label="Perfil de acesso" th:text="${u.perfil}"></td>
+                    <td class="td-unidades" data-label="Unidades permitidas" th:text="${#strings.listJoin(u.unidades, ', ')}"></td>
+                    <td data-label="MFA" th:text="${u.mfaAtivo ? 'Ativo' : 'Desativado'}"></td>
+                </tr>
+                <tr class="linha-vazia" th:if="${#lists.isEmpty(usuarios)}"><td colspan="5">Nenhum usuário cadastrado.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

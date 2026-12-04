@@ -12,8 +12,12 @@
 
 <div th:replace="fragments/header :: app-header"></div>
 
-<main class="container-principal">
+	<main class="container-principal">
 	<section>
+		<div th:if="${param.bloqueio}" class="alert alert-erro text-center">
+			<strong>A solicitação foi bloqueada. Verifique se sua sessão está ativa e se você possui permissão para realizar esta ação.</strong>
+		</div>
+
 		<!-- Bloco de Login para usuários não autenticados -->
 		<div sec:authorize="isAnonymous()" class="card-login">
 			<div class="titulo-secao text-center">

@@ -1,0 +1,142 @@
+services:
+
+  identity-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_MODULE: services/identity-service
+        SERVICE_ARTIFACT: identity-service
+    environment:
+      DB_URL: "jdbc:mysql://${V2_DB_HOST:-mysql_db}:${V2_DB_PORT:-3306}/${V2_DB_SCHEMA:-entrada_saida_pessoas}?useTimezone=true&serverTimezone=UTC"
+      DB_USER: ${IDENTITY_DB_USER:-v2_identity_app}
+      DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Configure IDENTITY_DB_PASSWORD in .env}
+      INTERNAL_API_TOKEN: ${V2_INTERNAL_API_TOKEN:-local-dev-internal-token-change-before-sharing-2026}
+    expose: ["8080"]
+    networks: [shared-v1]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  people-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_MODULE: services/people-service
+        SERVICE_ARTIFACT: people-service
+    environment:
+      DB_URL: "jdbc:mysql://${V2_DB_HOST:-mysql_db}:${V2_DB_PORT:-3306}/${V2_DB_SCHEMA:-entrada_saida_pessoas}?useTimezone=true&serverTimezone=UTC"
+      DB_USER: ${PEOPLE_DB_USER:-v2_people_app}
+      DB_PASSWORD: ${PEOPLE_DB_PASSWORD:?Configure PEOPLE_DB_PASSWORD in .env}
+      INTERNAL_API_TOKEN: ${V2_INTERNAL_API_TOKEN:-local-dev-internal-token-change-before-sharing-2026}
+    expose: ["8080"]
+    networks: [shared-v1]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  hospitalization-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_MODULE: services/hospitalization-service
+        SERVICE_ARTIFACT: hospitalization-service
+    environment:
+      DB_URL: "jdbc:mysql://${V2_DB_HOST:-mysql_db}:${V2_DB_PORT:-3306}/${V2_DB_SCHEMA:-entrada_saida_pessoas}?useTimezone=true&serverTimezone=UTC"
+      DB_USER: ${HOSPITALIZATION_DB_USER:-v2_hospitalization_app}
+      DB_PASSWORD: ${HOSPITALIZATION_DB_PASSWORD:?Configure HOSPITALIZATION_DB_PASSWORD in .env}
+      INTERNAL_API_TOKEN: ${V2_INTERNAL_API_TOKEN:-local-dev-internal-token-change-before-sharing-2026}
+    expose: ["8080"]
+    networks: [shared-v1]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  audit-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_MODULE: services/audit-service
+        SERVICE_ARTIFACT: audit-service
+    environment:
+      DB_URL: "jdbc:mysql://${V2_DB_HOST:-mysql_db}:${V2_DB_PORT:-3306}/${V2_DB_SCHEMA:-entrada_saida_pessoas}?useTimezone=true&serverTimezone=UTC"
+      DB_USER: ${AUDIT_DB_USER:-v2_audit_app}
+      DB_PASSWORD: ${AUDIT_DB_PASSWORD:?Configure AUDIT_DB_PASSWORD in .env}
+      INTERNAL_API_TOKEN: ${V2_INTERNAL_API_TOKEN:-local-dev-internal-token-change-before-sharing-2026}
+    expose: ["8080"]
+    networks: [shared-v1]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  photo-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_MODULE: services/photo-service
+        SERVICE_ARTIFACT: photo-service
+    environment:
+      DB_URL: "jdbc:mysql://${V2_DB_HOST:-mysql_db}:${V2_DB_PORT:-3306}/${V2_DB_SCHEMA:-entrada_saida_pessoas}?useTimezone=true&serverTimezone=UTC"
+      DB_USER: ${PHOTOS_DB_USER:-v2_photos_app}
+      DB_PASSWORD: ${PHOTOS_DB_PASSWORD:?Configure PHOTOS_DB_PASSWORD in .env}
+      INTERNAL_API_TOKEN: ${V2_INTERNAL_API_TOKEN:-local-dev-internal-token-change-before-sharing-2026}
+    expose: ["8080"]
+    networks: [shared-v1]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  web-portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_MODULE: web-portal
+        SERVICE_ARTIFACT: web-portal
+    ports:
+      - "127.0.0.1:${V2_HOST_PORT:-8080}:8080"
+    networks: [shared-v1]
+    environment:
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      INTERNAL_API_TOKEN: ${V2_INTERNAL_API_TOKEN:-local-dev-internal-token-change-before-sharing-2026}
+    depends_on:
+      identity-service:
+        condition: service_healthy
+      people-service:
+        condition: service_healthy
+      hospitalization-service:
+        condition: service_healthy
+      audit-service:
+        condition: service_healthy
+      photo-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+networks:
+  shared-v1:
+    external: true
+    name: ${V1_DOCKER_NETWORK:-pessoas_default}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs de Auditoria</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+
+<main class="container-principal">
+    <section class="card-tabela">
+        <div class="titulo-secao"><h1>Logs de Auditoria</h1></div>
+        <div th:if="${erro}" class="alert alert-erro" th:text="${erro}"></div>
+        <div class="tabela-responsiva">
+            <table>
+                <thead><tr><th>Data / hora</th><th>Operador</th><th>Ação</th><th>Entidade</th><th>Descrição</th></tr></thead>
+                <tbody>
+                <tr th:each="evento : ${eventos}">
+                    <td data-label="Data / hora" th:text="${evento.occurredAt}"></td>
+                    <td data-label="Operador" th:text="|${evento.actorName} (${evento.actorCpf})|"></td>
+                    <td data-label="Ação" th:text="${evento.action}"></td>
+                    <td data-label="Entidade" th:text="|${evento.entity} ${evento.entityId}|"></td>
+                    <td data-label="Descrição" th:text="${evento.description}"></td>
+                </tr>
+                <tr class="linha-vazia" th:if="${#lists.isEmpty(eventos)}"><td colspan="5">Nenhum evento registrado.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

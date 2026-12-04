@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuração inicial</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+<main class="container-principal">
+    <section class="card-formulario">
+        <div class="titulo-secao"><h1>Configuração inicial</h1></div>
+        <p>Crie o primeiro administrador. Esta tela será desativada automaticamente após a criação da primeira conta.</p>
+        <div class="alert alert-erro" th:if="${erro}" th:text="${erro}"></div>
+        <form method="post" action="/setup" class="form-grid">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <div class="form-group full-width">
+                <label for="nomeCompleto">Nome completo:</label>
+                <input id="nomeCompleto" name="nomeCompleto" required maxlength="120" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="cpf">CPF:</label>
+                <input id="cpf" name="cpf" required inputmode="numeric" maxlength="14" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="senha">Senha (mínimo 12 caracteres):</label>
+                <input id="senha" type="password" name="senha" required minlength="12" autocomplete="new-password" class="form-control">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-salvar">Criar administrador</button>
+                <a class="btn btn-limpar" href="/">Voltar ao login</a>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

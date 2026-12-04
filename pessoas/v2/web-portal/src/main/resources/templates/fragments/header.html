@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="app-header(usuario, csrfToken)" th:if="${usuario != null}">
+    <nav>
+        <ul class="nav-links">
+            <li><a th:href="@{/}">Início</a></li>
+            <li><a th:href="@{/pessoas}">Fluxo de Entrada e Saída</a></li>
+            <li><a th:href="@{/internacao}">Internação</a></li>
+            <li th:if="${usuario.profile == 'ROLE_GERAL' or usuario.profile == 'ROLE_SISTEMA'}">
+                <a th:href="@{/usuarios}">Usuários</a>
+            </li>
+            <li th:if="${usuario.profile == 'ROLE_GERAL' or usuario.profile == 'ROLE_SISTEMA'}">
+                <a th:href="@{/auditoria}">Auditoria</a>
+            </li>
+            <li><a th:href="@{/2fa}">Autenticação 2FA</a></li>
+        </ul>
+
+        <div class="nav-usuario">
+            <a th:href="@{/}" class="link-usuario-logado" title="Ir para a página inicial">
+                👤 <span th:text="${usuario.name}">Usuário</span>
+            </a>
+            <form method="post" action="/logout" class="form-logout-inline">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <button type="submit" class="btn-logout-link">Sair</button>
+            </form>
+        </div>
+    </nav>
+</header>
+</body>
+</html>

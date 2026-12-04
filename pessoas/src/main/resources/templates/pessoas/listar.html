@@ -25,6 +25,9 @@
         <div th:if="${erro}" class="alert alert-erro">
             <span th:text="${erro}"></span>
         </div>
+        <div th:if="${param.bloqueio}" class="alert alert-erro">
+            <span>A entrada não foi registrada porque a solicitação foi bloqueada. Verifique se sua sessão está ativa e se você possui permissão; atualize a página e tente novamente.</span>
+        </div>
 
         <!-- Campo de Pesquisa em Tempo Real e Botão Novo -->
         <div class="busca-container">

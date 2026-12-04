@@ -38,13 +38,13 @@
 
         <!-- Campo de Pesquisa em Tempo Real e Botões Novos -->
         <div class="busca-container">
-            <div class="busca-wrapper">
+            <div class="busca-wrapper busca-wrapper-internacao">
                 <input type="text" id="busca-internacao" class="campo-busca"
                        placeholder="Filtrar por nome, CPF, leito, unidade ou paciente..." autocomplete="off"
                        th:value="${termo}" />
                 <a id="limpar-busca-internacao" class="btn-busca-limpar" href="javascript:void(0)">Limpar</a>
-                <button type="button" class="btn btn-salvar" onclick="abrirModal('modalNovoPaciente')">+ Novo Paciente</button>
-                <button type="button" class="btn-novo" onclick="abrirModalNovoAcompanhante()">+ Novo Acompanhante</button>
+                <a th:href="@{/internacao/paciente/novo}" class="btn btn-salvar btn-cadastrar-paciente">+ Cadastrar Paciente Internado</a>
+                <a th:href="@{/internacao/acompanhante/novo}" class="btn-novo">+ Cadastrar Acompanhante</a>
             </div>
         </div>
 
@@ -380,102 +380,6 @@
 <!-- MODAIS (NOVO PACIENTE, SAÍDA PACIENTE, EDITAR PACIENTE, ACOMPANHANTE)  -->
 <!-- ====================================================================== -->
 
-<!-- MODAL: NOVO PACIENTE INTERNADO -->
-<div id="modalNovoPaciente" class="modal">
-    <div class="modal-conteudo" style="max-width: 620px; max-height: 90vh; overflow-y: auto;">
-        <div class="modal-header">
-            <h3>Novo Paciente Internado</h3>
-            <button type="button" class="close-btn" onclick="fecharModal('modalNovoPaciente')">&times;</button>
-        </div>
-
-        <form th:action="@{/internacao/paciente}" method="post" enctype="multipart/form-data" class="form-grid form-limpar-cpf">
-            <div class="form-group full-width">
-                <label>Nome Completo <span class="obrigatorio">*</span></label>
-                <input type="text" name="nome" class="form-control" required />
-            </div>
-
-            <div class="form-group">
-                <label>CPF (11 dígitos) <span class="obrigatorio">*</span></label>
-                <input type="text" name="cpf" class="form-control campo-cpf" maxlength="14" required />
-            </div>
-
-            <div class="form-group">
-                <label>Telefone</label>
-                <input type="text" name="telefone" class="form-control" />
-            </div>
-
-            <div class="form-group">
-                <label>Unidade <span class="obrigatorio">*</span></label>
-                <select name="unidade" class="form-control" required>
-                    <option value="">Selecione a unidade...</option>
-                    <option th:each="u : ${unidades}" th:value="${u}" th:text="${u}"></option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label>Andar <span class="obrigatorio">*</span></label>
-                <input type="text" name="andar" class="form-control" required />
-            </div>
-
-            <div class="form-group">
-                <label>Leito <span class="obrigatorio">*</span></label>
-                <input type="text" name="leito" class="form-control" required />
-            </div>
-
-            <div class="form-group full-width">
-                <label>Observação</label>
-                <input type="text" name="observacao" class="form-control" />
-            </div>
-
-            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoNovoPaciente', '')}"></div>
-
-            <!-- Bloco exclusivo para ROLE_GERAL e ROLE_SISTEMA -->
-            <div sec:authorize="hasAnyRole('SISTEMA', 'GERAL')" class="full-width"
-                 style="grid-column: 1 / -1; background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px solid #dee2e6; margin-top: 6px;">
-                <div class="form-group mb-15">
-                    <label for="limiteSimultaneosPaciente">Quantos acompanhantes podem estar presentes ao mesmo tempo?</label>
-                    <input type="text"
-                           id="limiteSimultaneosPaciente"
-                           name="limiteSimultaneosAcompanhantes"
-                           inputmode="numeric"
-                           pattern="[0-9]*"
-                           value="1"
-                           placeholder="Ex: 1 (digite 00 para ilimitado)"
-                           class="form-control" />
-                    <small style="color: #666; font-size: 0.8rem;">Padrão: 1. Digite <strong>00</strong> (ou 0) para ilimitado.</small>
-                </div>
-
-                <div class="form-group mb-15">
-                    <label for="limiteTotalPaciente">Quantos acompanhantes no total podem ser cadastrados para este paciente?</label>
-                    <input type="text"
-                           id="limiteTotalPaciente"
-                           name="limiteTotalAcompanhantes"
-                           inputmode="numeric"
-                           pattern="[0-9]*"
-                           value="5"
-                           placeholder="Ex: 5 (digite 00 para ilimitado)"
-                           class="form-control" />
-                    <small style="color: #666; font-size: 0.8rem;">Padrão: 5. Digite <strong>00</strong> (ou 0) para ilimitado.</small>
-                </div>
-
-                <div class="form-group" style="margin-bottom: 0;">
-                    <label for="autorizadoPorPaciente">Autorizado por (Nome e Cargo):</label>
-                    <input type="text"
-                           id="autorizadoPorPaciente"
-                           name="autorizadoPor"
-                           placeholder="Ex: Dr. Carlos Silva - Diretor Médico"
-                           class="form-control" />
-                </div>
-            </div>
-
-            <div class="modal-actions full-width" style="grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
-                <button type="button" class="btn btn-limpar" onclick="fecharModal('modalNovoPaciente')">Cancelar</button>
-                <button type="submit" class="btn btn-salvar">Salvar</button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <!-- MODAL: REGISTRAR SAÍDA DO PACIENTE (ALTA / ÓBITO) -->
 <div id="modalSaidaPaciente" class="modal">
     <div class="modal-conteudo">
@@ -606,85 +510,6 @@
     </div>
 </div>
 
-<!-- MODAL: NOVO ACOMPANHANTE -->
-<div id="modalNovoAcompanhante" class="modal">
-    <div class="modal-conteudo" style="max-width: 620px; max-height: 90vh; overflow-y: auto;">
-        <div class="modal-header">
-            <h3>Novo Acompanhante</h3>
-            <button type="button" class="close-btn" onclick="fecharModal('modalNovoAcompanhante')">&times;</button>
-        </div>
-
-        <form th:action="@{/internacao/acompanhante}" method="post" enctype="multipart/form-data" class="form-grid form-limpar-cpf">
-            <div class="form-group full-width">
-                <label for="selectPacienteAcomp">Paciente Internado Vinculado <span class="obrigatorio">*</span></label>
-
-                <input type="text" id="filtroNovoAcomp" class="form-control"
-                       placeholder="Digite o nome ou CPF para filtrar a lista abaixo..."
-                       style="margin-bottom: 8px;"
-                       autocomplete="off"
-                       onkeyup="filtrarPacientesSelect('filtroNovoAcomp', 'selectPacienteAcomp')" />
-
-                <select name="pacienteId" id="selectPacienteAcomp" class="form-control" required size="5" onchange="preencherLocalPaciente(this)">
-                    <option value="" disabled selected>Selecione o paciente internado...</option>
-                    <option th:each="pac : ${pacientesAtivos}"
-                            th:value="${pac.id}"
-                            th:data-unidade="${pac.unidade}"
-                            th:data-andar="${pac.andar}"
-                            th:data-leito="${pac.leito}"
-                            th:text="${pac.nome + ' (CPF: ' + pac.cpf + ' - Leito ' + pac.leito + ')'}">
-                    </option>
-                </select>
-            </div>
-
-            <div class="form-group full-width">
-                <label>Nome Completo do Acompanhante <span class="obrigatorio">*</span></label>
-                <input type="text" name="nome" class="form-control" required />
-            </div>
-
-            <div class="form-group">
-                <label>CPF (11 dígitos) <span class="obrigatorio">*</span></label>
-                <input type="text" name="cpf" class="form-control campo-cpf" maxlength="14" required />
-            </div>
-
-            <div class="form-group">
-                <label>Telefone</label>
-                <input type="text" name="telefone" class="form-control" />
-            </div>
-
-            <div class="form-group">
-                <label>Unidade <span class="obrigatorio">*</span></label>
-                <select name="unidade" id="novoAcompUnidade" class="form-control" required
-                        tabindex="-1"
-                        style="pointer-events: none; background-color: #e9ecef; color: #495057;">
-                    <option value="">Preenchido pelo paciente...</option>
-                    <option th:each="u : ${unidades}" th:value="${u}" th:text="${u}"></option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label>Andar <span class="obrigatorio">*</span></label>
-                <input type="text" name="andar" id="novoAcompAndar" class="form-control"
-                       readonly required
-                       style="background-color: #e9ecef; color: #495057; cursor: not-allowed;" />
-            </div>
-
-            <div class="form-group">
-                <label>Leito <span class="obrigatorio">*</span></label>
-                <input type="text" name="leito" id="novoAcompLeito" class="form-control"
-                       readonly required
-                       style="background-color: #e9ecef; color: #495057; cursor: not-allowed;" />
-            </div>
-
-            <div th:replace="~{fragments/captura-foto :: capturaFoto('fotoNovoAcompanhante', '')}"></div>
-
-            <div class="modal-actions full-width">
-                <button type="button" class="btn btn-limpar" onclick="fecharModal('modalNovoAcompanhante')">Cancelar</button>
-                <button type="submit" class="btn btn-salvar">Salvar</button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <!-- MODAL: EDITAR ACOMPANHANTE -->
 <div id="modalEditarAcompanhante" class="modal">
     <div class="modal-conteudo" style="max-width: 620px; max-height: 90vh; overflow-y: auto;">
@@ -771,13 +596,6 @@
     const contextPath = /*[[@{/}]]*/ '/';
 
     function abrirModal(id) {
-        if (window.definirFotoExistente) {
-            const widget = {
-                modalNovoPaciente: 'fotoNovoPaciente',
-                modalNovoAcompanhante: 'fotoNovoAcompanhante'
-            }[id];
-            if (widget) window.definirFotoExistente(widget, '');
-        }
         document.getElementById(id).style.display = 'flex';
     }
 
@@ -804,23 +622,6 @@
                 opcoes[i].style.display = 'none';
             }
         }
-    }
-
-    function abrirModalNovoAcompanhante() {
-        const inputFiltro = document.getElementById('filtroNovoAcomp');
-        if (inputFiltro) {
-            inputFiltro.value = '';
-            filtrarPacientesSelect('filtroNovoAcomp', 'selectPacienteAcomp');
-        }
-        abrirModal('modalNovoAcompanhante');
-    }
-
-    function preencherLocalPaciente(selectEl) {
-        const opt = selectEl.options[selectEl.selectedIndex];
-        if (!opt || !opt.value) return;
-        document.getElementById('novoAcompUnidade').value = opt.getAttribute('data-unidade') || '';
-        document.getElementById('novoAcompAndar').value = opt.getAttribute('data-andar') || '';
-        document.getElementById('novoAcompLeito').value = opt.getAttribute('data-leito') || '';
     }
 
     function preencherLocalPacienteEditar(selectEl) {

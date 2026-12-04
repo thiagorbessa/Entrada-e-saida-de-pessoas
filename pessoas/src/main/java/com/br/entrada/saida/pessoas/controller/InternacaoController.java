@@ -140,6 +140,23 @@ public class InternacaoController {
         return Math.min((long) (pagina.getNumber() + 1) * pagina.getSize(), pagina.getTotalElements());
     }
 
+    @GetMapping("/paciente/novo")
+    public String novoPaciente(Model model, Principal principal) {
+        Usuario usuarioLogado = obterUsuarioLogado(principal);
+        model.addAttribute("usuarioLogado", usuarioLogado);
+        model.addAttribute("unidades", obterUnidadesPermitidas(usuarioLogado));
+        return "internacao/formulario-paciente";
+    }
+
+    @GetMapping("/acompanhante/novo")
+    public String novoAcompanhante(Model model, Principal principal) {
+        Usuario usuarioLogado = obterUsuarioLogado(principal);
+        model.addAttribute("usuarioLogado", usuarioLogado);
+        model.addAttribute("unidades", obterUnidadesPermitidas(usuarioLogado));
+        model.addAttribute("pacientesAtivos", internacaoService.listarPacientesAtivosPorUsuario(usuarioLogado));
+        return "internacao/formulario-acompanhante";
+    }
+
     private String redirecionarParaListagem(HttpServletRequest request) {
         UriComponentsBuilder url = UriComponentsBuilder.fromPath("/internacao");
         for (String parametro : List.of("termo", "todos", "historico", "pacientePage", "pacienteSize", "pacienteSort", "pacienteDirection",

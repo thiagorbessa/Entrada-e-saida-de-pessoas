@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico de Visitas</title>
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: app-header(${usuarioLogado}, ${csrfToken})}"></div>
+
+<main class="container-principal">
+    <section class="card-tabela">
+        <div class="titulo-secao">
+            <h1 th:text="|Histórico de ${pessoa.nome} (CPF: ${pessoa.cpf})|">Histórico</h1>
+        </div>
+        <p><strong>Unidade:</strong> <span th:text="${pessoa.unidade}"></span></p>
+        <div class="tabela-responsiva">
+            <table>
+                <thead><tr><th>Entrada</th><th>Saída</th><th>Unidade</th><th>Setor</th><th>Andar</th><th>Paciente</th></tr></thead>
+                <tbody>
+                <tr th:each="movimento : ${historico}">
+                    <td data-label="Entrada" th:text="${movimento.horaEntrada}"></td>
+                    <td data-label="Saída" th:text="${movimento.horaSaida != null ? movimento.horaSaida : 'Em andamento'}"></td>
+                    <td data-label="Unidade" th:text="${movimento.unidade}"></td>
+                    <td data-label="Setor" th:text="${movimento.setor}"></td>
+                    <td data-label="Andar" th:text="${movimento.andar}"></td>
+                    <td data-label="Paciente" th:text="${movimento.paciente}"></td>
+                </tr>
+                <tr class="linha-vazia" th:if="${#lists.isEmpty(historico)}"><td colspan="6">Nenhum movimento registrado.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-limpar" href="/pessoas">Voltar para a listagem</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -26,6 +26,10 @@ public class Pessoa {
 	@Column(name = "id", updatable = false, nullable = false)
 	private UUID id;
 
+	@Version
+	@Column(nullable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0")
+	private long version;
+
 	private String nome;
 	private String telefone;
 
