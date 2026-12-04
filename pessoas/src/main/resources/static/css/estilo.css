@@ -208,8 +208,17 @@ header nav ul li a:hover,
 	align-items: center;
 }
 
-.busca-wrapper-internacao { max-width: 900px; }
-.btn-cadastrar-paciente { flex-shrink: 0; white-space: nowrap; }
+.busca-wrapper-internacao {
+	max-width: none;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+}
+.busca-wrapper-internacao .campo-busca { flex: 0 1 270px; min-width: 190px; }
+.busca-wrapper-internacao .btn-busca-limpar,
+.busca-wrapper-internacao .btn-cadastrar-paciente,
+.busca-wrapper-internacao .btn-novo { flex: 0 0 auto; width: auto; white-space: nowrap; }
+.busca-wrapper-internacao .btn-cadastrar-paciente,
+.busca-wrapper-internacao .btn-novo { padding-inline: 14px; }
 
 .busca-container-usuarios {
 	display: flex;
@@ -971,8 +980,12 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 	.busca-container-usuarios { flex-direction: column; align-items: stretch; }
 	.busca-container-usuarios .campo-busca { max-width: 100%; }
 	.btn-novo { width: 100%; text-align: center; }
-	.btn-cadastrar-paciente { width: 100%; white-space: normal; }
 	.btn-busca-limpar { width: 100%; }
+	.busca-wrapper-internacao { flex-direction: row; align-items: center; justify-content: center; }
+	.busca-wrapper-internacao .campo-busca { flex: 1 1 100%; max-width: none; }
+	.busca-wrapper-internacao .btn-busca-limpar,
+	.busca-wrapper-internacao .btn-cadastrar-paciente,
+	.busca-wrapper-internacao .btn-novo { width: auto; }
 }
 
 @media (max-width: 480px) {

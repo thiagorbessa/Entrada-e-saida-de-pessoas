@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>Internação</title>
-    <link rel="stylesheet" th:href="@{/css/estilo.css}" />
+    <link rel="stylesheet" th:href="@{/css/estilo.css(v=20261204)}" />
 </head>
 
 <body>
@@ -43,7 +43,8 @@
                        placeholder="Filtrar por nome, CPF, leito, unidade ou paciente..." autocomplete="off"
                        th:value="${termo}" />
                 <a id="limpar-busca-internacao" class="btn-busca-limpar" href="javascript:void(0)">Limpar</a>
-                <a th:href="@{/internacao/paciente/novo}" class="btn btn-salvar btn-cadastrar-paciente">+ Cadastrar Paciente Internado</a>
+                <a th:href="@{/internacao/paciente/novo}" class="btn btn-salvar btn-cadastrar-paciente"
+                   title="Cadastrar paciente internado" aria-label="Cadastrar paciente internado">+ Paciente internado</a>
                 <a th:href="@{/internacao/acompanhante/novo}" class="btn-novo">+ Cadastrar Acompanhante</a>
             </div>
         </div>

@@ -43,11 +43,21 @@ public class GlobalExceptionHandler {
     private String resolverDestinoRedirect(HttpServletRequest request) {
         String referer = request.getHeader("Referer");
         String currentUri = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        String prefixoInternacao = contextPath + "/internacao";
+        boolean erroInternacao = currentUri != null && currentUri.startsWith(prefixoInternacao + "/");
+        String destinoFallback = erroInternacao ? prefixoInternacao : contextPath + "/pessoas";
 
         if (referer != null && !referer.isBlank()) {
             try {
                 URI uri = URI.create(referer);
                 String path = uri.getPath();
+                if (erroInternacao) {
+                    if (prefixoInternacao.equals(path)) {
+                        return "redirect:" + path + (uri.getRawQuery() != null ? "?" + uri.getRawQuery() : "");
+                    }
+                    return "redirect:" + destinoFallback;
+                }
                 if (path != null && !path.isBlank() && !path.equals(currentUri)) {
                     String query = uri.getQuery();
                     return "redirect:" + path + (query != null ? "?" + query : "");
@@ -56,7 +66,7 @@ public class GlobalExceptionHandler {
                 // Referer malformado: usa fallback seguro
             }
         }
-        return "redirect:/pessoas";
+        return "redirect:" + destinoFallback;
     }
 
     private String responderErro(HttpStatus status,
