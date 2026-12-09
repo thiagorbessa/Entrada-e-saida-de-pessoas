@@ -180,13 +180,21 @@ public class PessoaService {
 
     @Transactional
     public void deletar(UUID id, Usuario usuarioLogado) {
-        if (!isAdmin(usuarioLogado)) {
+        if (!podeExcluir(usuarioLogado)) {
             throw new AcessoNegadoException("Acesso negado: apenas administradores (Geral ou Sistema) podem excluir registros.");
         }
 
         Pessoa pessoa = buscarPorId(id);
         auditoriaService.registrar(usuarioLogado, "EXCLUSAO", "PESSOA", pessoa.getId(), pessoa.getNome(), "Excluiu o registro da pessoa");
         pessoaRepository.delete(pessoa);
+    }
+
+    private boolean podeExcluir(Usuario usuario) {
+        if (usuario == null || usuario.getPerfil() == null) {
+            return false;
+        }
+        String perfil = usuario.getPerfil().trim().toUpperCase();
+        return "ROLE_GERAL".equals(perfil) || "ROLE_SISTEMA".equals(perfil);
     }
 
     @Transactional(readOnly = true)
