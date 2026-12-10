@@ -16,11 +16,19 @@ set -u
 set -o pipefail
 
 # ==================== CONFIGURACAO ====================
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$SCRIPT_DIR/.env" ]; then
+    set -a
+    # shellcheck disable=SC1091
+    . "$SCRIPT_DIR/.env"
+    set +a
+fi
+
 CONTAINER="mysql_db"        # nome do container do MySQL (veja com: docker ps)
-DB_NAME="entrada_saida_pessoas"
-DB_USER="root"
-DB_PASS="root"
-DESTINO="$(cd "$(dirname "$0")" && pwd)/backups"
+DB_NAME="${DB_NAME:-entrada_saida_pessoas}"
+DB_USER="${DB_USER:-root}"
+DB_PASS="${DB_PASS:-${DB_PASSWORD:-root}}"
+DESTINO="$SCRIPT_DIR/backups"
 DIAS_RETENCAO=30            # apaga backups com mais de N dias; 0 = nunca apagar
 SERVIDOR_COMPLETO=1         # 1 = gera tambem o dump de todos os bancos do servidor; 0 = so o da aplicacao
 # ======================================================
@@ -104,10 +112,11 @@ TAMANHO="$(du -h "$ARQ" | cut -f1)"
 NOME="$(basename "$ARQ")"
 DET="Backup fisico gerado: $NOME - $TAMANHO - $N_DUMP tabelas (pessoas, registros, pacientes_internados, acompanhantes, usuarios, logs)."
 [ -n "$NOME2" ] && DET="$DET Servidor completo: $NOME2."
+DET_SQL="${DET//\'/\'\'}"
 
 # ---- Registra o backup na tela "Logs de Auditoria" do sistema ----
 if ! {
-    printf "SET @det := '%s';\n" "$DET"
+    printf "SET @det := '%s';\n" "$DET_SQL"
     cat <<'SQL'
 SET NAMES utf8mb4;
 SET @tab := (SELECT table_name FROM information_schema.columns
@@ -128,3 +137,4 @@ SQL
 fi
 
 echo "[$(date '+%F %T')] OK: backup concluido ($TAMANHO)."
+exit 0

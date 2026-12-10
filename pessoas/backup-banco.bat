@@ -14,10 +14,17 @@ REM Obs.: se a senha tiver os caracteres % & ^ ! o .bat pode interpretar errado;
 setlocal
 
 REM ==================== CONFIGURACAO ====================
+if exist "%~dp0.env" (
+    for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%~dp0.env") do (
+        if not "%%A"=="" set "%%A=%%B"
+    )
+)
+
 set "CONTAINER=mysql_db"
-set "DB_NAME=entrada_saida_pessoas"
-set "DB_USER=root"
-set "DB_PASS=root"
+if not defined DB_NAME set "DB_NAME=entrada_saida_pessoas"
+if not defined DB_USER set "DB_USER=root"
+if not defined DB_PASS set "DB_PASS=%DB_PASSWORD%"
+if not defined DB_PASS set "DB_PASS=root"
 set "DESTINO=%~dp0backups"
 set "DIAS_RETENCAO=30"
 set "SERVIDOR_COMPLETO=1"
@@ -40,10 +47,16 @@ REM ---------- 1) Banco da aplicacao ----------
 echo [1/2] Gerando backup do banco %DB_NAME% em: %ARQ%
 
 REM A senha vai por variavel de ambiente (MYSQL_PWD) para nao aparecer na lista de processos.
-docker exec -e "MYSQL_PWD=%DB_PASS%" %CONTAINER% mysqldump -u %DB_USER% %OPTS% %DB_NAME% > "%ARQ%"
+docker exec -e "MYSQL_PWD=%DB_PASS%" %CONTAINER% mysqldump -u %DB_USER% %OPTS% --result-file=/tmp/backup_app.sql %DB_NAME%
 if errorlevel 1 (
     echo ERRO: mysqldump do banco falhou.
-    del "%ARQ%" 2>nul
+    docker exec %CONTAINER% rm -f /tmp/backup_app.sql >nul 2>&1
+    exit /b 1
+)
+docker cp %CONTAINER%:/tmp/backup_app.sql "%ARQ%"
+docker exec %CONTAINER% rm -f /tmp/backup_app.sql >nul 2>&1
+if not exist "%ARQ%" (
+    echo ERRO: nao foi possivel copiar o arquivo de backup para o host.
     exit /b 1
 )
 
@@ -84,10 +97,16 @@ set "NOME2="
 if not "%SERVIDOR_COMPLETO%"=="1" goto apos_servidor
 if not exist "%DESTINO2%" mkdir "%DESTINO2%"
 echo [2/2] Gerando backup de TODOS os bancos do servidor em: %ARQ2%
-docker exec -e "MYSQL_PWD=%DB_PASS%" %CONTAINER% mysqldump -u %DB_USER% %OPTS_SERVIDOR% --routines --triggers --events --all-databases > "%ARQ2%"
+docker exec -e "MYSQL_PWD=%DB_PASS%" %CONTAINER% mysqldump -u %DB_USER% %OPTS_SERVIDOR% --routines --triggers --events --all-databases --result-file=/tmp/backup_server.sql
 if errorlevel 1 (
     echo AVISO: o dump do servidor completo falhou; o backup do banco da aplicacao foi mantido.
-    del "%ARQ2%" 2>nul
+    docker exec %CONTAINER% rm -f /tmp/backup_server.sql >nul 2>&1
+    goto apos_servidor
+)
+docker cp %CONTAINER%:/tmp/backup_server.sql "%ARQ2%"
+docker exec %CONTAINER% rm -f /tmp/backup_server.sql >nul 2>&1
+if not exist "%ARQ2%" (
+    echo AVISO: nao foi possivel copiar o dump do servidor completo; o backup do banco da aplicacao foi mantido.
     goto apos_servidor
 )
 findstr /C:"Dump completed" "%ARQ2%" >nul
@@ -112,14 +131,7 @@ set "DET=Backup fisico gerado: %NOME% - %TAMANHO% bytes - %N_DUMP% tabelas (pess
 if defined NOME2 set "DET=%DET% Servidor completo: %NOME2%."
 
 set "SQLTMP=%TEMP%\log_backup_%TS%.sql"
-echo SET NAMES utf8mb4; > "%SQLTMP%"
-echo SET @det := '%DET%'; >> "%SQLTMP%"
-echo SET @tab := (SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'usuario_cpf' AND table_name NOT REGEXP '_[0-9]{4}$' LIMIT 1); >> "%SQLTMP%"
-echo SET @idt := (SELECT data_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = @tab AND column_name = 'id' LIMIT 1); >> "%SQLTMP%"
-echo SET @sql := CONCAT('INSERT INTO ', @tab, ' (id, data_hora, usuario_cpf, usuario_nome, acao, entidade, entidade_descricao, detalhes) VALUES (', IF(@idt IN ('binary','varbinary'), 'UUID_TO_BIN(UUID())', 'UUID()'), ', NOW(), ''-'', ''Rotina de backup'', ''BACKUP_FISICO'', ''BACKUP'', ''Backup fisico do banco (.sql)'', ?)'); >> "%SQLTMP%"
-echo PREPARE st FROM @sql; >> "%SQLTMP%"
-echo EXECUTE st USING @det; >> "%SQLTMP%"
-echo DEALLOCATE PREPARE st; >> "%SQLTMP%"
+powershell -NoProfile -Command "$det = $env:DET.Replace(\"'\", \"''\"); @(\"SET NAMES utf8mb4;\", \"SET @det := '\" + $det + \"';\", \"SET @tab := (SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'usuario_cpf' AND table_name NOT REGEXP '_[0-9]{4}$' LIMIT 1);\", \"SET @idt := (SELECT data_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = @tab AND column_name = 'id' LIMIT 1);\", \"SET @sql := CONCAT('INSERT INTO ', @tab, ' (id, data_hora, usuario_cpf, usuario_nome, acao, entidade, entidade_descricao, detalhes) VALUES (', IF(@idt IN ('binary','varbinary'), 'UUID_TO_BIN(UUID())', 'UUID()'), ', NOW(), ''-'', ''Rotina de backup'', ''BACKUP_FISICO'', ''BACKUP'', ''Backup fisico do banco (.sql)'', ?)');\", \"PREPARE st FROM @sql;\", \"EXECUTE st USING @det;\", \"DEALLOCATE PREPARE st;\") | Set-Content -Path $env:SQLTMP -Encoding utf8"
 
 docker exec -i -e "MYSQL_PWD=%DB_PASS%" %CONTAINER% mysql -u %DB_USER% --default-character-set=utf8mb4 %DB_NAME% < "%SQLTMP%"
 if errorlevel 1 echo AVISO: backup OK, mas nao foi possivel registrar o log de auditoria.
