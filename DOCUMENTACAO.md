@@ -511,9 +511,4 @@ Itens encontrados na leitura do código que vale decidir ou corrigir antes de co
 | --- | --- |
 | `docker compose down -v` apaga o banco | O `-v` remove o volume `mysql_data`, e com ele todos os dados. O README sugere esse comando como primeiro passo; use-o só em ambiente de teste, ou faça backup antes. |
 | Senha do administrador inicial | `admin123` é pública no código. Troque no primeiro login. |
-| Senha do banco | `application.yml` traz `root`/`root` para uso local. No Docker o compose sobrescreve com o `.env`, mas o script de backup também traz `DB_PASS=root` e precisa ser ajustado. |
-| README x `docker-compose.yml` | O README manda definir `DB_ROOT_PASSWORD`, mas o compose usa `DB_PASSWORD` e `DB_PORT`. Corrigido no novo README, que passa a usar DB\_PASSWORD. |
-| Perfil na exclusão de pessoas | A rota `DELETE /pessoas/**` permite `SISTEMA`, e `PessoaService.deletar` agora aceita Geral e Sistema, igual à rota. Cuidado: o perfil é gravado com prefixo (ROLE\_GERAL, ROLE\_SISTEMA). Se podeExcluir comparar com "GERAL" e "SISTEMA" sem o prefixo, ninguém consegue excluir; compare com os valores completos. |
-| `Esquema do banco (Flyway)` | Resolvido: o esquema agora é versionado pelo Flyway e o Hibernate só valida. Falta testar o V1 em um banco novo, porque em banco existente ele é apenas marcado como aplicado. |
-| Arquivos que não precisam estar no repositório | `.DS_Store` e a pasta `.idea`, se existir, devem ir para o `.gitignore`. |
-| Testes extras | As 20 classes de teste entregues à parte ainda não foram executadas. |
+
