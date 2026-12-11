@@ -10,24 +10,51 @@
 #
 # Uso:    ./backup-banco.sh
 # Cron:   0 2 * * * /caminho/backup-banco.sh >> /caminho/backups/backup.log 2>&1
-# Dica:   chmod +x backup-banco.sh && chmod 600 backup-banco.sh   (o arquivo contem a senha)
+# Dica:   chmod +x backup-banco.sh && chmod 600 .env   (proteja o arquivo .env com a senha)
 
 set -u
 set -o pipefail
 
+le_env() {
+    local arquivo="$1"
+    [ -f "$arquivo" ] || return 0
+    while IFS= read -r linha || [ -n "$linha" ]; do
+        linha="${linha%$'\r'}"
+        case "$linha" in
+            ''|\#*) continue ;;
+        esac
+        [[ "$linha" == *=* ]] || continue
+        local chave="${linha%%=*}"
+        local valor="${linha#*=}"
+        chave="${chave#"${chave%%[![:space:]]*}"}"
+        chave="${chave%"${chave##*[![:space:]]}"}"
+        valor="${valor#"${valor%%[![:space:]]*}"}"
+        valor="${valor%"${valor##*[![:space:]]}"}"
+        if [[ "$valor" == \"*\" && "$valor" == *\" && ${#valor} -ge 2 ]]; then
+            valor="${valor:1:${#valor}-2}"
+        elif [[ "$valor" == \'*\' && "$valor" == *\' && ${#valor} -ge 2 ]]; then
+            valor="${valor:1:${#valor}-2}"
+        fi
+        case "$chave" in
+            DB_NAME|DB_USER|DB_PASS|DB_PASSWORD)
+                printf -v "$chave" '%s' "$valor"
+                ;;
+        esac
+    done < "$arquivo"
+}
+
 # ==================== CONFIGURACAO ====================
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ -f "$SCRIPT_DIR/.env" ]; then
-    set -a
-    # shellcheck disable=SC1091
-    . "$SCRIPT_DIR/.env"
-    set +a
-fi
+le_env "$SCRIPT_DIR/.env"
 
 CONTAINER="mysql_db"        # nome do container do MySQL (veja com: docker ps)
 DB_NAME="${DB_NAME:-entrada_saida_pessoas}"
 DB_USER="${DB_USER:-root}"
-DB_PASS="${DB_PASS:-${DB_PASSWORD:-root}}"
+DB_PASS="${DB_PASS:-${DB_PASSWORD:-}}"
+if [ -z "$DB_PASS" ]; then
+    echo "ERRO: DB_PASSWORD nao encontrado. Crie o arquivo .env ao lado deste script." >&2
+    exit 1
+fi
 DESTINO="$SCRIPT_DIR/backups"
 DIAS_RETENCAO=30            # apaga backups com mais de N dias; 0 = nunca apagar
 SERVIDOR_COMPLETO=1         # 1 = gera tambem o dump de todos os bancos do servidor; 0 = so o da aplicacao

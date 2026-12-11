@@ -15,8 +15,20 @@ setlocal
 
 REM ==================== CONFIGURACAO ====================
 if exist "%~dp0.env" (
-    for /f "usebackq eol=# tokens=1,* delims==" %%A in ("%~dp0.env") do (
-        if not "%%A"=="" set "%%A=%%B"
+    for /f "usebackq tokens=1,* delims==" %%A in ("%~dp0.env") do (
+        set "_K=%%A"
+        set "_V=%%B"
+        if defined _K (
+            if not "!_K:~0,1!"=="#" (
+                for /f "tokens=* delims= " %%K in ("!_K!") do set "_K=%%K"
+                for /f "tokens=* delims= " %%V in ("!_V!") do set "_V=%%V"
+                if defined _V (
+                    if "!_V:~0,1!"=="""" if "!_V:~-1!"=="""" set "_V=!_V:~1,-1!"
+                    if "!_V:~0,1!"=="'" if "!_V:~-1!"=="'" set "_V=!_V:~1,-1!"
+                )
+                set "!_K!=!_V!"
+            )
+        )
     )
 )
 
@@ -24,7 +36,10 @@ set "CONTAINER=mysql_db"
 if not defined DB_NAME set "DB_NAME=entrada_saida_pessoas"
 if not defined DB_USER set "DB_USER=root"
 if not defined DB_PASS set "DB_PASS=%DB_PASSWORD%"
-if not defined DB_PASS set "DB_PASS=root"
+if not defined DB_PASS (
+    echo ERRO: DB_PASSWORD nao encontrado. Crie o arquivo .env ao lado deste script.
+    exit /b 1
+)
 set "DESTINO=%~dp0backups"
 set "DIAS_RETENCAO=30"
 set "SERVIDOR_COMPLETO=1"
@@ -131,7 +146,7 @@ set "DET=Backup fisico gerado: %NOME% - %TAMANHO% bytes - %N_DUMP% tabelas (pess
 if defined NOME2 set "DET=%DET% Servidor completo: %NOME2%."
 
 set "SQLTMP=%TEMP%\log_backup_%TS%.sql"
-powershell -NoProfile -Command "$det = $env:DET.Replace(\"'\", \"''\"); @(\"SET NAMES utf8mb4;\", \"SET @det := '\" + $det + \"';\", \"SET @tab := (SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'usuario_cpf' AND table_name NOT REGEXP '_[0-9]{4}$' LIMIT 1);\", \"SET @idt := (SELECT data_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = @tab AND column_name = 'id' LIMIT 1);\", \"SET @sql := CONCAT('INSERT INTO ', @tab, ' (id, data_hora, usuario_cpf, usuario_nome, acao, entidade, entidade_descricao, detalhes) VALUES (', IF(@idt IN ('binary','varbinary'), 'UUID_TO_BIN(UUID())', 'UUID()'), ', NOW(), ''-'', ''Rotina de backup'', ''BACKUP_FISICO'', ''BACKUP'', ''Backup fisico do banco (.sql)'', ?)');\", \"PREPARE st FROM @sql;\", \"EXECUTE st USING @det;\", \"DEALLOCATE PREPARE st;\") | Set-Content -Path $env:SQLTMP -Encoding utf8"
+powershell -NoProfile -Command "$det = $env:DET.Replace(\"'\", \"''\"); $linhas = @('SET NAMES utf8mb4;', ('SET @det := ''' + $det + ''';'), 'SET @tab := (SELECT table_name FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = ''usuario_cpf'' AND table_name NOT REGEXP ''_[0-9]{4}$'' LIMIT 1);', 'SET @idt := (SELECT data_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = @tab AND column_name = ''id'' LIMIT 1);', 'SET @sql := CONCAT(''INSERT INTO '', @tab, '' (id, data_hora, usuario_cpf, usuario_nome, acao, entidade, entidade_descricao, detalhes) VALUES ('', IF(@idt IN (''binary'',''varbinary''), ''UUID_TO_BIN(UUID())'', ''UUID()''), '', NOW(), ''''-'''', ''''Rotina de backup'''', ''''BACKUP_FISICO'''', ''''BACKUP'''', ''''Backup fisico do banco (.sql)'''', ?)'');', 'PREPARE st FROM @sql;', 'EXECUTE st USING @det;', 'DEALLOCATE PREPARE st;'); [System.IO.File]::WriteAllLines($env:SQLTMP, $linhas, (New-Object System.Text.UTF8Encoding $false))"
 
 docker exec -i -e "MYSQL_PWD=%DB_PASS%" %CONTAINER% mysql -u %DB_USER% --default-character-set=utf8mb4 %DB_NAME% < "%SQLTMP%"
 if errorlevel 1 echo AVISO: backup OK, mas nao foi possivel registrar o log de auditoria.
