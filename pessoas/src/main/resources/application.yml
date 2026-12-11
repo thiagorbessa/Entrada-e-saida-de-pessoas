@@ -8,9 +8,9 @@ spring:
   datasource:
     # --- CONFIGURAÇÃO MYSQL (Ativa) ---
     # Conecta no schema 'entrada_saida_pessoas'
-    url: jdbc:mysql://localhost:3306/entrada_saida_pessoas?useTimezone=true&serverTimezone=UTC
-    username: root
-    password: root
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:entrada_saida_pessoas}?useTimezone=true&serverTimezone=UTC
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   flyway:
