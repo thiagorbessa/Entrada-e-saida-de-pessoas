@@ -1,0 +1,65 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pessoas-backup-anual
+  namespace: pessoas
+spec:
+  schedule: "0 2 1 1 *"
+  timeZone: America/Sao_Paulo
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          containers:
+            - name: mysqldump
+              image: mysql:8.0.39
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  umask 077
+                  output="/backups/entrada_saida_pessoas-$(date -u +%Y%m%dT%H%M%SZ).sql"
+                  mysqldump --single-transaction --routines --triggers --events \
+                    --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" "$DB_NAME" > "$output.tmp"
+                  mv "$output.tmp" "$output"
+              envFrom:
+                - configMapRef:
+                    name: pessoas-config
+                - secretRef:
+                    name: pessoas-secrets
+              env:
+                - name: MYSQL_PWD
+                  valueFrom:
+                    secretKeyRef:
+                      name: pessoas-secrets
+                      key: DB_PASSWORD
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: pessoas-backups

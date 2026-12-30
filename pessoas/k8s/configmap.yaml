@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pessoas-config
+  namespace: pessoas
+data:
+  DB_HOST: mysql.example.internal
+  DB_PORT: "3306"
+  DB_NAME: entrada_saida_pessoas
+  TZ: America/Sao_Paulo
+  SESSION_COOKIE_SECURE: "true"
+  SPRINGDOC_API_DOCS_ENABLED: "false"
+  SPRINGDOC_SWAGGER_UI_ENABLED: "false"

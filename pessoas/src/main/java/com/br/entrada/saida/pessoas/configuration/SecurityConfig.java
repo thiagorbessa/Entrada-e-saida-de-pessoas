@@ -25,6 +25,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Arquivos estáticos e login público
                         .requestMatchers("/", "/css/**", "/js/**", "/images/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 
                         // Tela de validação do código de 6 dígitos (após validar CPF e senha)
                         .requestMatchers("/login-2fa").hasAuthority(TwoFactorAuthenticationSuccessHandler.ROLE_PRE_AUTH_2FA)

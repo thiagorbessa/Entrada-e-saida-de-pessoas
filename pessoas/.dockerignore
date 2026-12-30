@@ -1,0 +1,13 @@
+.env
+.env.*
+backups/
+**/backups/
+.git/
+.idea/
+.vscode/
+**/.idea/
+**/.vscode/
+**/.DS_Store
+target/
+**/target/
+*.log

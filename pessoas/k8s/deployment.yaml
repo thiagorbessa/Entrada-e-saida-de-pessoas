@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pessoas
+  namespace: pessoas
+  labels:
+    app: pessoas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pessoas
+  template:
+    metadata:
+      labels:
+        app: pessoas
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pessoas
+          image: ghcr.io/example-org/pessoas:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: pessoas-config
+            - secretRef:
+                name: pessoas-secrets
+          env:
+            - name: SERVER_FORWARD_HEADERS_STRATEGY
+              value: framework
+            - name: SPRING_SERVLET_MULTIPART_MAXFILESIZE
+              value: 50MB
+            - name: SPRING_SERVLET_MULTIPART_MAXREQUESTSIZE
+              value: 50MB
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

@@ -1,0 +1,160 @@
+CREATE TABLE `usuarios` (
+  `id` binary(16) NOT NULL,
+  `cpf` varchar(255) NOT NULL,
+  `mfa_ativo` bit(1) NOT NULL,
+  `nome_completo` varchar(255) NOT NULL,
+  `perfil` varchar(255) NOT NULL,
+  `secret_2fa` varchar(255) DEFAULT NULL,
+  `senha` varchar(255) NOT NULL,
+  `acessos_sem_mfa` int DEFAULT '0',
+  `limite_acessos_sem_mfa` int DEFAULT '3',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UK2et2smpfrtsohr7w9fe1v8a5e` (`cpf`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `pacientes_internados` (
+  `id` binary(16) NOT NULL,
+  `andar` varchar(255) NOT NULL,
+  `autorizado_por` varchar(200) DEFAULT NULL,
+  `cpf` varchar(11) NOT NULL,
+  `hora_entrada` datetime(6) NOT NULL,
+  `hora_saida` datetime(6) DEFAULT NULL,
+  `leito` varchar(255) NOT NULL,
+  `limite_diario_acompanhantes` int DEFAULT NULL,
+  `nome` varchar(255) NOT NULL,
+  `observacao` varchar(255) DEFAULT NULL,
+  `status` enum('ALTA','INTERNADO','OBITO') DEFAULT NULL,
+  `telefone` varchar(255) DEFAULT NULL,
+  `unidade` enum('COAD','CPQ','DIPAT','HC1','HC2','HC3','HC4','MP') NOT NULL,
+  `usuario_entrada_id` binary(16) DEFAULT NULL,
+  `usuario_saida_id` binary(16) DEFAULT NULL,
+  `limite_simultaneos_acompanhantes` int DEFAULT NULL,
+  `limite_total_acompanhantes` int DEFAULT NULL,
+  `version` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `UKpuenkid4swsgjucqfu2li71v7` (`cpf`),
+  KEY `idx_paciente_int_cpf` (`cpf`),
+  KEY `idx_paciente_int_nome` (`nome`),
+  KEY `idx_paciente_int_unidade` (`unidade`),
+  KEY `FKf79jkj4dycwh5xaa8a927h4lm` (`usuario_entrada_id`),
+  KEY `FK46xycdimbbf4egycqsjkdb06q` (`usuario_saida_id`),
+  KEY `idx_paciente_int_hora_saida` (`hora_saida`),
+  CONSTRAINT `FK46xycdimbbf4egycqsjkdb06q` FOREIGN KEY (`usuario_saida_id`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `FKf79jkj4dycwh5xaa8a927h4lm` FOREIGN KEY (`usuario_entrada_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `pessoas` (
+  `id` binary(16) NOT NULL,
+  `andar` varchar(255) DEFAULT NULL,
+  `cpf` varchar(11) DEFAULT NULL,
+  `identidade` varchar(20) DEFAULT NULL,
+  `nome` varchar(255) DEFAULT NULL,
+  `observacao` varchar(255) DEFAULT NULL,
+  `paciente` varchar(255) DEFAULT NULL,
+  `setor` varchar(255) DEFAULT NULL,
+  `telefone` varchar(255) DEFAULT NULL,
+  `unidade` enum('COAD','CPQ','DIPAT','HC1','HC2','HC3','HC4','MP') DEFAULT NULL,
+  `usuario_id` binary(16) DEFAULT NULL,
+  `usuario_responsavel_cpf` varchar(255) DEFAULT NULL,
+  `usuario_responsavel_nome` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_pessoa_cpf` (`cpf`),
+  KEY `idx_pessoa_nome` (`nome`),
+  KEY `idx_pessoa_unidade` (`unidade`),
+  KEY `FK6jcu64t88706m5to8ih7mu934` (`usuario_id`),
+  CONSTRAINT `FK6jcu64t88706m5to8ih7mu934` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `acompanhantes` (
+  `id` binary(16) NOT NULL,
+  `andar` varchar(255) NOT NULL,
+  `cpf` varchar(11) NOT NULL,
+  `hora_entrada` datetime(6) NOT NULL,
+  `hora_saida` datetime(6) DEFAULT NULL,
+  `leito` varchar(255) NOT NULL,
+  `nome` varchar(255) NOT NULL,
+  `telefone` varchar(255) DEFAULT NULL,
+  `unidade` enum('COAD','CPQ','DIPAT','HC1','HC2','HC3','HC4','MP') NOT NULL,
+  `paciente_id` binary(16) NOT NULL,
+  `usuario_entrada_id` binary(16) DEFAULT NULL,
+  `usuario_saida_id` binary(16) DEFAULT NULL,
+  `ativo` bit(1) NOT NULL,
+  `version` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_acomp_cpf` (`cpf`),
+  KEY `idx_acomp_paciente_id` (`paciente_id`),
+  KEY `idx_acomp_hora_entrada` (`hora_entrada`),
+  KEY `FK5mh88gipg234nemknt6lv3j2q` (`usuario_entrada_id`),
+  KEY `FKpcumeok29xdu0rwhs1s6tv02a` (`usuario_saida_id`),
+  KEY `idx_acomp_paciente_hora_saida` (`paciente_id`,`hora_saida`),
+  KEY `idx_acomp_paciente_ativo` (`paciente_id`,`ativo`),
+  KEY `idx_acomp_unidade` (`unidade`),
+  KEY `idx_acomp_hora_saida` (`hora_saida`),
+  CONSTRAINT `FK5mh88gipg234nemknt6lv3j2q` FOREIGN KEY (`usuario_entrada_id`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `FKcl2u77woxrookato1r3ma36mj` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes_internados` (`id`),
+  CONSTRAINT `FKpcumeok29xdu0rwhs1s6tv02a` FOREIGN KEY (`usuario_saida_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `fotos_cadastro` (
+  `id` binary(16) NOT NULL,
+  `content_type` varchar(30) NOT NULL,
+  `conteudo` longblob NOT NULL,
+  `cpf` varchar(11) NOT NULL,
+  `nome_arquivo` varchar(64) NOT NULL,
+  `tipo` enum('ACOMPANHANTE','PACIENTE','PESSOA') NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_foto_tipo_cpf` (`tipo`,`cpf`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `log_auditoria` (
+  `id` binary(16) NOT NULL,
+  `acao` varchar(255) NOT NULL,
+  `data_hora` datetime(6) DEFAULT NULL,
+  `detalhes` text,
+  `entidade` varchar(255) DEFAULT NULL,
+  `entidade_descricao` varchar(255) DEFAULT NULL,
+  `entidade_id` binary(16) DEFAULT NULL,
+  `usuario_cpf` varchar(255) NOT NULL,
+  `usuario_nome` varchar(255) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_log_data_hora` (`data_hora`),
+  KEY `idx_log_usuario_cpf` (`usuario_cpf`),
+  KEY `idx_log_entidade_id` (`entidade_id`),
+  KEY `idx_log_entidade_historico` (`entidade_id`,`entidade`,`data_hora`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `registros` (
+  `id` binary(16) NOT NULL,
+  `andar` varchar(255) DEFAULT NULL,
+  `hora_entrada` datetime(6) DEFAULT NULL,
+  `hora_saida` datetime(6) DEFAULT NULL,
+  `paciente` varchar(255) DEFAULT NULL,
+  `setor` varchar(255) DEFAULT NULL,
+  `unidade` enum('COAD','CPQ','DIPAT','HC1','HC2','HC3','HC4','MP') DEFAULT NULL,
+  `pessoa_id` binary(16) DEFAULT NULL,
+  `usuario_entrada_id` binary(16) DEFAULT NULL,
+  `usuario_saida_id` binary(16) DEFAULT NULL,
+  `usuario_entrada_cpf` varchar(255) DEFAULT NULL,
+  `usuario_entrada_nome` varchar(255) DEFAULT NULL,
+  `usuario_saida_cpf` varchar(255) DEFAULT NULL,
+  `usuario_saida_nome` varchar(255) DEFAULT NULL,
+  `version` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_registro_pessoa_id` (`pessoa_id`),
+  KEY `idx_registro_hora_entrada` (`hora_entrada`),
+  KEY `idx_registro_hora_saida` (`hora_saida`),
+  KEY `FK30v16v3xx8w14q4mir9o15crn` (`usuario_entrada_id`),
+  KEY `FKraes539oajndr0opx0amfskv8` (`usuario_saida_id`),
+  KEY `idx_registro_pessoa_hora_entrada` (`pessoa_id`,`hora_entrada`),
+  KEY `idx_registro_pessoa_hora_saida` (`pessoa_id`,`hora_saida`),
+  CONSTRAINT `FK30v16v3xx8w14q4mir9o15crn` FOREIGN KEY (`usuario_entrada_id`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `FKbna3qgg3uasickblc9eie24uy` FOREIGN KEY (`pessoa_id`) REFERENCES `pessoas` (`id`),
+  CONSTRAINT `FKraes539oajndr0opx0amfskv8` FOREIGN KEY (`usuario_saida_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `usuario_unidades` (
+  `usuario_id` binary(16) NOT NULL,
+  `unidade` enum('COAD','CPQ','DIPAT','HC1','HC2','HC3','HC4','MP') DEFAULT NULL,
+  KEY `FK90dqp1x0k98o12f1du6vqdl1o` (`usuario_id`),
+  CONSTRAINT `FK90dqp1x0k98o12f1du6vqdl1o` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

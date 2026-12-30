@@ -1,0 +1,92 @@
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '22'
+          cache: maven
+          cache-dependency-path: pessoas/pom.xml
+      - name: Compilar e testar
+        working-directory: pessoas
+        run: |
+          chmod +x ./mvnw
+          ./mvnw --batch-mode verify
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: image
+        name: Definir nome da imagem
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./pessoas
+          push: true
+          tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
+
+  deploy:
+    needs: publish
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_TO_K8S == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.3
+      - name: Configurar acesso ao cluster
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          test -n "$KUBE_CONFIG"
+          printf '%s' "$KUBE_CONFIG" > "$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+      - name: Criar namespace e Secret da aplicação
+        env:
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          INITIAL_ADMIN_PASSWORD: ${{ secrets.INITIAL_ADMIN_PASSWORD }}
+        run: |
+          test -n "$DB_USER"
+          test -n "$DB_PASSWORD"
+          test -n "$INITIAL_ADMIN_PASSWORD"
+          kubectl create namespace pessoas --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n pessoas create secret generic pessoas-secrets \
+            --from-literal=DB_USER="$DB_USER" \
+            --from-literal=DB_PASSWORD="$DB_PASSWORD" \
+            --from-literal=INITIAL_ADMIN_PASSWORD="$INITIAL_ADMIN_PASSWORD" \
+            --dry-run=client -o yaml | kubectl apply -f -
+      - name: Aplicar manifestos e implantar imagem do commit
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}:${{ github.sha }}
+        run: |
+          kubectl apply -k pessoas/k8s
+          kubectl -n pessoas set image deployment/pessoas pessoas="$IMAGE"
+          kubectl -n pessoas rollout status deployment/pessoas --timeout=180s
